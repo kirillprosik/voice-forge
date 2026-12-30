@@ -43,6 +43,7 @@ class SegmentGenerationService:
         )
         engine_options = dict(generation_options)
         asset_options = dict(generation_options)
+        asset_options["voice_forge_source_text"] = segment.text
         asset_options["voice_forge_speech_text"] = speech_text
         asset_options["voice_forge_normalizer"] = (
             "ru-numeric-v1" if use_russian_normalizer else "disabled"
@@ -88,7 +89,10 @@ class SegmentGenerationService:
             project.updated_at = utc_now()
             return asset
         except Exception as exc:
-            output_path.unlink(missing_ok=True)
+            try:
+                output_path.unlink(missing_ok=True)
+            except OSError:
+                pass
             segment.status = SegmentStatus.FAILED
             project.updated_at = utc_now()
             if isinstance(exc, GenerationError):
