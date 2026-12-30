@@ -52,7 +52,7 @@ Adapters
 - **Project:** project identity, title, language, settings, ordered scripts and segments.
 - **Script:** original imported text and normalized representation.
 - **Segment:** stable ID, order, text, status, selected audio version, optional notes.
-- **VoiceProfile:** display name, reference audio path, language and user-owned settings.
+- **VoiceProfile:** display name, reference audio path, language and persistent per-profile synthesis settings.
 - **GenerationJob:** engine ID, segment ID, parameters, timestamps and result/error state.
 - **AudioAsset:** file path, sample rate, channels, duration, format and provenance.
 
@@ -72,7 +72,7 @@ Segment generation is orchestrated by an application service. Each run creates a
 
 Imported segment text remains unchanged in the project; the Russian speech normalizer produces a separate synthesis string and records it with generation provenance.
 
-Projects are stored as versioned UTF-8 JSON files with the `.vfproj` extension. Saves use a temporary file and atomic replacement. Media stored inside the project folder is serialized as relative paths and resolves from the project file's directory, allowing a project folder to move as a unit. The desktop app copies voice-reference recordings into `voice_references/` and writes generated segments into `audio/`; media outside the project folder remains an absolute path. Model weights and generated media are not embedded in the project file.
+Projects are stored as versioned UTF-8 JSON files with the `.vfproj` extension. Saves use a temporary file and atomic replacement. Media stored inside the project folder is serialized as relative paths and resolves from the project file's directory, allowing a project folder to move as a unit. The desktop app copies voice-reference recordings into `voice_references/`, stores MOSS generation defaults on each voice profile, and writes generated segments into `audio/`; media outside the project folder remains an absolute path. Model weights and generated media are not embedded in the project file.
 
 ## Desktop shell
 
