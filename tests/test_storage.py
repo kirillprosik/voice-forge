@@ -12,9 +12,7 @@ from voice_forge.storage import JsonProjectStore, ProjectStorageError
 def _sample_project() -> Project:
     project = Project(
         title="Документальный выпуск",
-        original_script="Первый абзац.\
-\
-Второй абзац.",
+        original_script="Первый абзац.\n\nВторой абзац.",
     )
     project.voice_profiles.append(
         VoiceProfile(
