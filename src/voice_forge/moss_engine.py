@@ -50,7 +50,7 @@ class MossTTSNanoEngine:
             raise ValueError("timeouts must be positive")
         self._command = tuple(str(part) for part in command)
         self._model_dir = Path(model_dir).expanduser().resolve() if model_dir else None
-        self._output_dir = Path(output_dir or Path.cwd() / "voice-forge-moss").expanduser().resolve()
+        default_output_dir = Path.cwd() / "voice-forge-moss"\n        self._output_dir = Path(output_dir or default_output_dir).expanduser().resolve()
         self._host = host
         self._port = port
         self._cpu_threads = cpu_threads
