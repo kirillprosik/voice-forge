@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "voice-forge"
 version = "0.1.0"
-description = "Local-first narration studio for long-form voiceover projects"
+description = "Голосовой цех — локальная студия озвучивания длинных сценариев"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = []
