@@ -140,7 +140,7 @@ def normalize_for_speech(text: str) -> str:
     def replace_decimal(match: re.Match[str]) -> str:
         return _decimal_words(match.group(0))
 
-    result = re.sub(r"(?<![\w])[-+]?\d+[,.]\d+(?!\w)", replace_decimal, result)
+    result = re.sub(r"(?<![\w.])[-+]?\d+[,.]\d+(?![\w.])", replace_decimal, result)
 
     def replace_percent(match: re.Match[str]) -> str:
         value = int(match.group(1))
