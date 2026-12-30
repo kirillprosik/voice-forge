@@ -469,12 +469,21 @@ class VoiceForgeWindow(QMainWindow):
         )
         if not accepted or not phrase.strip():
             return
+        if len(phrase) > 500:
+            QMessageBox.warning(
+                self,
+                "Слишком длинная проба",
+                "Для проверки голоса используй не более 500 символов. "
+                "Длинные тексты лучше проверять отдельными фрагментами сценария.",
+            )
+            return
 
         preview_dir = self._project_path.parent / "voice_previews"
-        service = VoicePreviewService(self._engine or MossTTSNanoEngine(
-            output_dir=self._project_path.parent / "moss_runtime"
-        ), preview_dir)
-        self._engine = service.engine
+        if self._engine is None:
+            self._engine = MossTTSNanoEngine(
+                output_dir=self._project_path.parent / "moss_runtime"
+            )
+        service = VoicePreviewService(self._engine, preview_dir)
         self._worker = VoicePreviewWorker(
             service, voice, self._project.language, phrase.strip()
         )
