@@ -122,7 +122,7 @@ def _decimal_words(raw: str) -> str:
     whole_noun = "целая" if whole_value % 10 == 1 and whole_value % 100 != 11 else "целых"
     return (
         sign + number_to_words(whole_value, feminine=True) + " " + whole_noun + " "
-        + number_to_words(numerator) + " " + fraction_noun
+        + number_to_words(numerator, feminine=True) + " " + fraction_noun
     )
 
 
@@ -176,6 +176,8 @@ def normalize_for_speech(text: str) -> str:
         raw = match.group(0)
         value = int(raw)
         if value > 999_999:
+            return raw
+        if len(raw.lstrip("-+")) > 1 and raw.lstrip("-+").startswith("0"):
             return raw
         return ("минус " if raw.startswith("-") else "") + number_to_words(value)
 
