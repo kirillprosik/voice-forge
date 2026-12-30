@@ -1,4 +1,4 @@
-"""PySide6 desktop shell for editing and assembling narration projects."""
+"""PySide6 desktop application for Голосовой цех."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ try:
     )
 except ImportError as exc:  # pragma: no cover - depends on optional desktop extra
     raise RuntimeError(
-        "The Voice Forge desktop interface requires PySide6. "
+        "The Голосовой цех desktop interface requires PySide6. "
         "Install it with: pip install -e '.[desktop]'"
     ) from exc
 
@@ -79,6 +79,7 @@ class VoiceForgeWindow(QMainWindow):
         self._loading = False
         self._engine: MossTTSNanoEngine | None = None
         self._worker: GenerationWorker | None = None
+        self._last_generation_succeeded = False
 
         self._player = QMediaPlayer(self)
         self._audio_output = QAudioOutput(self)
@@ -366,6 +367,7 @@ class VoiceForgeWindow(QMainWindow):
             self._engine = MossTTSNanoEngine(output_dir=runtime_dir)
         output_dir = self._project_path.parent / "audio"
         service = SegmentGenerationService(self._engine, output_dir)
+        self._last_generation_succeeded = False
         self._worker = GenerationWorker(service, self._project, segment, voice)
         self._worker.completed_asset.connect(self._on_generation_completed)
         self._worker.failed_message.connect(self._on_generation_failed)
@@ -377,6 +379,7 @@ class VoiceForgeWindow(QMainWindow):
         self._worker.start()
 
     def _on_generation_completed(self, asset) -> None:
+        self._last_generation_succeeded = True
         self._dirty = True
         self._refresh_current_item()
         self._load_selected_segment()
@@ -386,6 +389,8 @@ class VoiceForgeWindow(QMainWindow):
         )
 
     def _on_generation_failed(self, message: str) -> None:
+        self._dirty = True
+        self._refresh_current_item()
         self.statusBar().showMessage("Не удалось озвучить фрагмент.")
         QMessageBox.critical(
             self,
@@ -396,9 +401,13 @@ class VoiceForgeWindow(QMainWindow):
     def _on_generation_thread_finished(self) -> None:
         self._worker = None
         self._update_actions()
-        if self._dirty:
+        if self._dirty and self._last_generation_succeeded:
             self.statusBar().showMessage(
                 "Генерация завершена. Сохрани проект, чтобы сохранить новую версию."
+            )
+        elif self._dirty:
+            self.statusBar().showMessage(
+                "Ошибка генерации записана в проекте. Сохрани проект, чтобы сохранить статус."
             )
 
     def _selected_segment(self):
@@ -407,9 +416,10 @@ class VoiceForgeWindow(QMainWindow):
         item = self.segment_list.currentItem()
         if item is None:
             return None
-        segment_id = UUID(item.data(Qt.ItemDataRole.UserRole))
-        if segment_id is None:
+        raw_segment_id = item.data(Qt.ItemDataRole.UserRole)
+        if not raw_segment_id:
             return None
+        segment_id = UUID(raw_segment_id)
         return next(
             (segment for segment in self._project.segments if segment.id == segment_id),
             None,
