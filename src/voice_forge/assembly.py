@@ -68,7 +68,9 @@ class AudioAssemblyService:
             if source == destination:
                 raise AudioAssemblyError("output path cannot overwrite a source segment")
             if source in source_paths:
-                raise AudioAssemblyError(f"the same audio file is selected more than once: {source}")
+                raise AudioAssemblyError(
+                    f"the same audio file is selected more than once: {source}"
+                )
             source_paths.add(source)
             if not source.is_file():
                 raise AudioAssemblyError(f"audio file does not exist: {source}")
