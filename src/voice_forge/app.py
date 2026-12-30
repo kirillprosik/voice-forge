@@ -554,15 +554,15 @@ class VoiceForgeWindow(QMainWindow):
             return
 
         summary = (
-            f"Длительность: {report.duration_seconds:.1f} с\\n"
-            f"Формат: WAV PCM, {report.sample_width_bytes * 8} бит\\n"
-            f"Частота: {report.sample_rate} Гц · каналов: {report.channels}\\n"
-            f"Пиковый уровень: {report.peak_dbfs:.1f} dBFS\\n"
+            f"Длительность: {report.duration_seconds:.1f} с\n"
+            f"Формат: WAV PCM, {report.sample_width_bytes * 8} бит\n"
+            f"Частота: {report.sample_rate} Гц · каналов: {report.channels}\n"
+            f"Пиковый уровень: {report.peak_dbfs:.1f} dBFS\n"
             f"Средний уровень: {report.rms_dbfs:.1f} dBFS"
         )
         if report.warnings:
-            summary += "\\n\\nЗамечания:\\n• " + "\\n• ".join(report.warnings)
-            summary += "\\n\\nПродолжить с этой записью?"
+            summary += "\n\nЗамечания:\n• " + "\n• ".join(report.warnings)
+            summary += "\n\nПродолжить с этой записью?"
             answer = QMessageBox.warning(
                 self,
                 "Проверь качество референса",
@@ -574,7 +574,7 @@ class VoiceForgeWindow(QMainWindow):
             answer = QMessageBox.question(
                 self,
                 "Референс проверен",
-                summary + "\\n\\nЗапись выглядит пригодной для первичной пробы. Продолжить?",
+                summary + "\n\nЗапись выглядит пригодной для первичной пробы. Продолжить?",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.Yes,
             )
