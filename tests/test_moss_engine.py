@@ -68,7 +68,10 @@ def test_server_adapter_posts_segment_and_returns_wav_metadata(tmp_path: Path) -
 
     with (
         patch.object(engine, "_health_is_ready", return_value=True),
-        patch("voice_forge.moss_engine.urllib.request.urlopen", return_value=FakeResponse()) as urlopen,
+        patch(
+            "voice_forge.moss_engine.urllib.request.urlopen",
+            return_value=FakeResponse(),
+        ) as urlopen,
     ):
         result = engine.generate(request)
 
