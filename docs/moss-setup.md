@@ -44,6 +44,6 @@ Pass a reference recording using `TTSRequest.reference_audio`. The current upstr
 - The persistent-server adapter, mocked HTTP tests and desktop background-generation integration are implemented, but have not yet been validated against a real local MOSS installation or real audio.
 - The server may download model files on first start if no local model directory is configured.
 - Voice cloning must only be used with a recording the user owns or has permission to use.
-- Голосовой цех's own speech normalizer is not yet wired into the generation service. The adapter disables MOSS's optional text-normalization stages so we can later control normalization consistently in Голосовой цех.
+- The application applies its conservative Russian speech normalizer before synthesis and records the exact synthesis text in generation provenance. The adapter disables MOSS optional text-normalization stages to avoid double normalization.
 - MOSS performs internal text chunking; Голосовой цех still tracks its own editable segments independently.
 - The upstream server currently returns each generated segment as a complete WAV payload. Streaming playback and incremental WAV writing are future work.
