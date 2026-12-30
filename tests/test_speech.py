@@ -32,6 +32,7 @@ def test_date_percent_currency_and_units() -> None:
 
 def test_decimal_and_negative_integer() -> None:
     assert normalize_for_speech("3,5") == "три целых пять десятых"
+    assert normalize_for_speech("1,2") == "одна целая две десятых"
     assert normalize_for_speech("-12") == "минус двенадцать"
 
 
