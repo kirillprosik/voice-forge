@@ -67,12 +67,20 @@ class Segment:
     audio_versions: list[AudioAsset] = field(default_factory=list)
     selected_audio_id: UUID | None = None
     notes: str = ""
+    source_start: int | None = None
+    source_end: int | None = None
 
     def __post_init__(self) -> None:
         if self.order < 0:
             raise ValueError("segment order cannot be negative")
         if not self.text.strip():
             raise ValueError("segment text cannot be empty")
+        if (self.source_start is None) != (self.source_end is None):
+            raise ValueError("source_start and source_end must be set together")
+        if self.source_start is not None and (
+            self.source_start < 0 or self.source_end is None or self.source_end <= self.source_start
+        ):
+            raise ValueError("invalid segment source range")
 
     @property
     def selected_audio(self) -> AudioAsset | None:
