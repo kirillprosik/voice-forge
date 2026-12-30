@@ -46,6 +46,7 @@ from voice_forge.domain import Project, SegmentStatus, VoiceProfile, utc_now
 from voice_forge.generation import SegmentGenerationService
 from voice_forge.moss_engine import MossTTSNanoEngine
 from voice_forge.preview import VoicePreviewService
+from voice_forge.reference_audio import ReferenceAudioError, inspect_reference_audio
 from voice_forge.script import ScriptImportService
 from voice_forge.storage import JsonProjectStore, ProjectStorageError
 
@@ -534,7 +535,7 @@ class VoiceForgeWindow(QMainWindow):
             self,
             "Выбери запись голоса",
             "",
-            "Аудиофайлы (*.wav *.mp3 *.flac *.m4a *.ogg);;Все файлы (*)",
+            "WAV PCM (*.wav)",
         )
         if not reference:
             return
@@ -542,6 +543,44 @@ class VoiceForgeWindow(QMainWindow):
         if not reference_path.is_file():
             QMessageBox.warning(self, "Файл не найден", "Запись голоса не найдена.")
             return
+        try:
+            report = inspect_reference_audio(reference_path)
+        except ReferenceAudioError as exc:
+            QMessageBox.warning(
+                self,
+                "Не удалось проверить запись",
+                f"{exc}\n\nВыбери несжатый WAV PCM-файл.",
+            )
+            return
+
+        summary = (
+            f"Длительность: {report.duration_seconds:.1f} с\\n"
+            f"Формат: WAV PCM, {report.sample_width_bytes * 8} бит\\n"
+            f"Частота: {report.sample_rate} Гц · каналов: {report.channels}\\n"
+            f"Пиковый уровень: {report.peak_dbfs:.1f} dBFS\\n"
+            f"Средний уровень: {report.rms_dbfs:.1f} dBFS"
+        )
+        if report.warnings:
+            summary += "\\n\\nЗамечания:\\n• " + "\\n• ".join(report.warnings)
+            summary += "\\n\\nПродолжить с этой записью?"
+            answer = QMessageBox.warning(
+                self,
+                "Проверь качество референса",
+                summary,
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+        else:
+            answer = QMessageBox.question(
+                self,
+                "Референс проверен",
+                summary + "\\n\\nЗапись выглядит пригодной для первичной пробы. Продолжить?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.Yes,
+            )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+
         consent = QMessageBox.question(
             self,
             "Подтверждение прав на голос",
