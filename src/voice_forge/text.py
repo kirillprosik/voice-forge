@@ -37,13 +37,17 @@ _CLOSERS = '"»”’)]}'
 
 def _is_abbreviation(text: str, dot_index: int) -> bool:
     prefix = text[:dot_index + 1].lower()
-    if any(prefix.endswith(item) for item in sorted(_ABBREVIATIONS, key=len, reverse=True)):
+    if any(prefix.endswith(item) for item in _ABBREVIATIONS):
+        return True
+    # The first dot in multi-part forms such as "т. е." is not a boundary.
+    remainder = text[dot_index:].lower()
+    if any(remainder.startswith(item) for item in _ABBREVIATIONS):
         return True
     before = text[:dot_index]
     if re.search(r"(?:^|\s)[А-ЯЁ]$", before):
-        return bool(re.match(r"\s+[А-ЯЁA-Z][а-яёa-z-]+", text[dot_index + 1:]))
+        following = text[dot_index + 1:]
+        return bool(re.match(r"\s+(?:[А-ЯЁ]\.|[А-ЯЁA-Z][а-яёa-z-]+)", following))
     return False
-
 
 def _sentence_ranges(text: str, start: int, end: int) -> list[tuple[int, int]]:
     ranges: list[tuple[int, int]] = []
