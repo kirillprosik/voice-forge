@@ -69,7 +69,9 @@ Adapters
 
 Segment generation is orchestrated by an application service. Each run creates a new versioned WAV asset and records engine ID, model ID and JSON-safe generation options. A failed regeneration does not remove previously generated audio.
 
-Imported segment text remains unchanged in the project; the Russian speech normalizer produces a separate synthesis string and records it with generation provenance.\n\nProjects are stored as versioned UTF-8 JSON files with the `.vfproj` extension. Saves use a temporary file and atomic replacement. Relative voice-reference and generated-audio paths resolve from the project file's directory, allowing a project folder to move as a unit. Model weights and generated media are not embedded in the project file.
+Imported segment text remains unchanged in the project; the Russian speech normalizer produces a separate synthesis string and records it with generation provenance.
+
+Projects are stored as versioned UTF-8 JSON files with the `.vfproj` extension. Saves use a temporary file and atomic replacement. Relative voice-reference and generated-audio paths resolve from the project file's directory, allowing a project folder to move as a unit. Model weights and generated media are not embedded in the project file.
 
 ## First implementation slice
 
