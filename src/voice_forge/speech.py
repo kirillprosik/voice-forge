@@ -117,11 +117,11 @@ def _decimal_words(raw: str) -> str:
     denominator = ("десятая", "сотая", "тысячная")[digits - 1]
     denominator_plural = ("десятых", "сотых", "тысячных")[digits - 1]
     numerator = int(fraction)
-    fraction_noun = _plural(numerator, denominator, denominator + " ", denominator_plural)
-    if numerator == 0:
-        fraction_noun = denominator_plural
+    fraction_noun = _plural(numerator, denominator, denominator_plural, denominator_plural)
+    whole_value = int(whole)
+    whole_noun = "целая" if whole_value % 10 == 1 and whole_value % 100 != 11 else "целых"
     return (
-        sign + number_to_words(int(whole)) + " целых "
+        sign + number_to_words(whole_value, feminine=True) + " " + whole_noun + " "
         + number_to_words(numerator) + " " + fraction_noun
     )
 
