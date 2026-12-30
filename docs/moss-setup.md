@@ -37,11 +37,11 @@ Settings:
 - `startup_timeout`: maximum time to wait for model/server startup.
 - `request_timeout`: maximum time to wait for one synthesis request.
 
-Pass a reference recording using `TTSRequest.reference_audio`. The current upstream ONNX server generation endpoint requires reference audio; built-in preset selection is not exposed by this adapter.
+Pass a reference recording using `TTSRequest.reference_audio`. The desktop app also provides a short voice-profile audition: it synthesizes a user-entered phrase using the selected profile's current reference and generation settings, then plays the result without attaching it to a script segment. The current upstream ONNX server generation endpoint requires reference audio; built-in preset selection is not exposed by this adapter.
 
 ## Important limitations
 
-- The persistent-server adapter, mocked HTTP tests and desktop background-generation integration are implemented, but have not yet been validated against a real local MOSS installation or real audio.
+- The persistent-server adapter, mocked HTTP tests, desktop background-generation integration and standalone voice-profile audition are implemented, but have not yet been validated against a real local MOSS installation or real audio.
 - The server may download model files on first start if no local model directory is configured.
 - Voice cloning must only be used with a recording the user owns or has permission to use.
 - The application applies its conservative Russian speech normalizer before synthesis and records the exact synthesis text in generation provenance. The adapter disables MOSS optional text-normalization stages to avoid double normalization.
