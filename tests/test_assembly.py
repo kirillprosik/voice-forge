@@ -161,3 +161,39 @@ def test_rejects_non_wav_asset(tmp_path: Path) -> None:
 
     with pytest.raises(AudioAssemblyError, match="only WAV assets"):
         AudioAssemblyService().assemble(project, tmp_path / "final.wav")
+
+
+def test_eight_bit_pcm_pause_uses_unsigned_silence_midpoint(tmp_path: Path) -> None:
+    project = Project(title="8-bit silence")
+    for order, value in [(0, 0), (1, 1)]:
+        path = _write_wav(
+            tmp_path / f"part-{order}.wav",
+            width=1,
+            frames=10,
+            value=value,
+        )
+        segment = Segment(text=f"Фрагмент {order}", order=order)
+        segment.add_audio_version(
+            AudioAsset(
+                path=path,
+                sample_rate=24_000,
+                channels=1,
+                duration_seconds=10 / 24_000,
+            )
+        )
+        project.add_segment(segment)
+
+    output = tmp_path / "eight-bit.wav"
+    AudioAssemblyService().assemble(project, output, pause_seconds=10 / 24_000)
+
+    with wave.open(str(output), "rb") as wav:
+        wav.setpos(10)
+        assert wav.readframes(1) == b"\x80"
+
+
+@pytest.mark.parametrize("pause", [-0.1, float("nan"), float("inf")])
+def test_rejects_invalid_pause_duration(tmp_path: Path, pause: float) -> None:
+    project = _project_with_audio(tmp_path)
+
+    with pytest.raises(ValueError, match="finite and non-negative"):
+        AudioAssemblyService().assemble(project, tmp_path / "final.wav", pause_seconds=pause)
