@@ -137,6 +137,32 @@ def normalize_for_speech(text: str) -> str:
     """
     result = re.sub(r"(?<!\d)(\d{1,2})\.(\d{1,2})\.(\d{4})(?!\d)", _date, text)
 
+    def replace_decimal_percent(match: re.Match[str]) -> str:
+        return _decimal_words(match.group(1)) + " процента"
+
+    result = re.sub(
+        r"(?<![\w.])([-+]?\d+[,.]\d+)\s*%(?!\w)",
+        replace_decimal_percent,
+        result,
+    )
+
+    def replace_decimal_currency(match: re.Match[str]) -> str:
+        raw_whole, raw_fraction = match.groups()
+        whole = int(raw_whole)
+        kopeks = int(raw_fraction.ljust(2, "0"))
+        ruble_form = _plural(whole, "рубль", "рубля", "рублей")
+        kopek_form = _plural(kopeks, "копейка", "копейки", "копеек")
+        return (
+            f"{number_to_words(whole)} {ruble_form} "
+            f"{number_to_words(kopeks, feminine=True)} {kopek_form}"
+        )
+
+    result = re.sub(
+        r"(?<![\w.])(\d{1,6})[,.](\d{1,2})\s*(?:₽|руб\.?) (?!\w)".replace(" ", ""),
+        replace_decimal_currency,
+        result,
+    )
+
     def replace_decimal(match: re.Match[str]) -> str:
         return _decimal_words(match.group(0))
 
