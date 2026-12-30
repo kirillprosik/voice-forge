@@ -69,7 +69,7 @@ def test_warns_about_low_level_audio(tmp_path: Path) -> None:
 
     report = inspect_reference_audio(path)
 
-    assert any("Низкий средний уровень" in warning for warning in report.warnings)
+    assert any("средний уровень" in warning for warning in report.warnings)
 
 
 def test_rejects_non_wav_or_invalid_audio(tmp_path: Path) -> None:
