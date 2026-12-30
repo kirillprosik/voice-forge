@@ -22,7 +22,13 @@ def _sample_project() -> Project:
             notes="Спокойная подача",
         )
     )
-    first = Segment(text="Первый фрагмент.", order=0, notes="Вступление")
+    first = Segment(
+        text="Первый абзац.",
+        order=0,
+        notes="Вступление",
+        source_start=0,
+        source_end=13,
+    )
     first.add_audio_version(
         AudioAsset(
             path=Path("audio/segment-001.wav"),
@@ -35,7 +41,9 @@ def _sample_project() -> Project:
         )
     )
     project.add_segment(first)
-    project.add_segment(Segment(text="Второй фрагмент.", order=1))
+    project.add_segment(
+        Segment(text="Второй абзац.", order=1, source_start=15, source_end=28)
+    )
     return project
 
 
@@ -55,6 +63,8 @@ def test_project_round_trip_preserves_ids_versions_and_voice_profiles(tmp_path: 
         == (tmp_path / "voices/narrator.wav").resolve()
     )
     assert [segment.order for segment in restored.segments] == [0, 1]
+    assert (restored.segments[0].source_start, restored.segments[0].source_end) == (0, 13)
+    assert (restored.segments[1].source_start, restored.segments[1].source_end) == (15, 28)
     assert restored.segments[0].selected_audio is not None
     assert (
         restored.segments[0].selected_audio.path
