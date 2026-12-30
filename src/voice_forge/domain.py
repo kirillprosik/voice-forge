@@ -49,6 +49,7 @@ class VoiceProfile:
     language: str
     reference_audio: Path | None = None
     notes: str = ""
+    generation_options: dict[str, object] = field(default_factory=dict)
     id: UUID = field(default_factory=uuid4)
 
     def __post_init__(self) -> None:
