@@ -28,7 +28,7 @@ python -m pip install -e ".[desktop]"
 python -m voice_forge.app
 ```
 
-The desktop interface supports importing a UTF-8 text script, editing segments, managing voice profiles with reference recordings, selecting existing audio versions, previewing a selected WAV, saving/opening `.vfproj` projects, and exporting a combined WAV. It can start MOSS in a background worker, generate or regenerate one segment, or run a cancellable sequential queue for all unfinished segments without freezing the interface. Each completed generation and its provenance are saved to the project automatically. Before using generation, install MOSS-TTS-Nano in the same Python environment as described in [the setup guide](docs/moss-setup.md). The adapter still needs validation on a real Windows installation.
+The desktop interface supports importing a UTF-8 text script, editing segments, managing voice profiles with reference recordings and saved per-profile synthesis settings, selecting existing audio versions, previewing a selected WAV, saving/opening `.vfproj` projects, and exporting a combined WAV. It can start MOSS in a background worker, generate or regenerate one segment, or run a cancellable sequential queue for all unfinished segments without freezing the interface. Each completed generation and its provenance are saved to the project automatically. Before using generation, install MOSS-TTS-Nano in the same Python environment as described in [the setup guide](docs/moss-setup.md). The adapter still needs validation on a real Windows installation.
 
 ## Initial technical direction
 
@@ -48,7 +48,7 @@ The desktop interface supports importing a UTF-8 text script, editing segments, 
 - Per-segment generation service with independent regeneration, retained prior versions and engine/model provenance. Speech normalization is applied at synthesis time while original editable text remains untouched.
 - Sequential batch-generation service for unfinished segments, with progress callbacks, failure isolation and safe cancellation between synthesis requests.
 - Lossless WAV assembly in project order, optional pauses, format validation and atomic export.
-- PySide6 desktop interface for script import, segment editing, voice-profile setup, background MOSS generation, a progress-tracked batch queue, project persistence, WAV preview and master export.
+- PySide6 desktop interface for script import, segment editing, voice-profile setup with persistent MOSS controls (seed, text-token limit, frame limit and speech normalization), background MOSS generation, a progress-tracked batch queue, project persistence, WAV preview and master export.
 - Unit tests for domain, text preparation, script import, project persistence, single-segment and batch generation, and audio assembly.
 
 The MOSS adapter is not yet verified against a real local model. GitHub Actions has also been queuing jobs without assigning runners, so test and lint results remain unconfirmed. Do not treat this repository as a packaged, ready-to-run desktop application yet.
