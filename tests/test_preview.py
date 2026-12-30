@@ -57,6 +57,26 @@ def test_preview_uses_profile_settings_and_speech_normalization(tmp_path: Path) 
     assert engine.request.reference_audio == reference.resolve()
 
 
+def test_preview_options_override_profile_seed(tmp_path: Path) -> None:
+    reference = tmp_path / "voice.wav"
+    reference.write_bytes(b"reference")
+    voice = VoiceProfile(
+        name="Seed",
+        language="ru",
+        reference_audio=reference,
+        generation_options={"seed": 12, "normalize_text": False},
+    )
+    engine = FakeEngine()
+
+    VoicePreviewService(engine, tmp_path / "previews").generate(
+        voice, "ru", "Проверка.", options_override={"seed": 13}
+    )
+
+    assert engine.request is not None
+    assert engine.request.options["seed"] == 13
+    assert voice.generation_options["seed"] == 12
+
+
 def test_preview_can_disable_normalization(tmp_path: Path) -> None:
     reference = tmp_path / "voice.wav"
     reference.write_bytes(b"reference")
