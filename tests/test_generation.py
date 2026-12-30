@@ -100,3 +100,35 @@ def test_generation_rejects_foreign_segment(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="does not belong"):
         service.generate(project, foreign_segment, voice)
+
+
+def test_generation_normalizes_speech_but_preserves_original_segment_text(
+    tmp_path: Path,
+) -> None:
+    project, segment, voice = _project()
+    segment.text = "Дата 5.03.2026 и пробег 12 км."
+    engine = FakeEngine()
+    asset = SegmentGenerationService(engine, tmp_path).generate(project, segment, voice)
+
+    assert segment.text == "Дата 5.03.2026 и пробег 12 км."
+    assert engine.requests[0].text == (
+        "Дата пятого марта две тысячи двадцать шестого года "
+        "и пробег двенадцать километров."
+    )
+    assert asset.generation_options["voice_forge_normalizer"] == "ru-numeric-v1"
+    assert asset.generation_options["voice_forge_speech_text"] == engine.requests[0].text
+
+
+def test_generation_can_disable_voice_forge_text_normalization(tmp_path: Path) -> None:
+    project, segment, voice = _project()
+    segment.text = "Дата 5.03.2026."
+    engine = FakeEngine()
+
+    SegmentGenerationService(engine, tmp_path).generate(
+        project,
+        segment,
+        voice,
+        options={"normalize_text": False},
+    )
+
+    assert engine.requests[0].text == "Дата 5.03.2026."
