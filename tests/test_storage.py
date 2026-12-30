@@ -29,6 +29,9 @@ def _sample_project() -> Project:
             sample_rate=48_000,
             channels=2,
             duration_seconds=3.25,
+            engine_id="moss-tts-nano-onnx-server",
+            model_id="MOSS-TTS-Nano-100M-ONNX",
+            generation_options={"seed": 42},
         )
     )
     project.add_segment(first)
@@ -58,6 +61,9 @@ def test_project_round_trip_preserves_ids_versions_and_voice_profiles(tmp_path: 
         == (tmp_path / "audio/segment-001.wav").resolve()
     )
     assert restored.segments[0].selected_audio.duration_seconds == 3.25
+    assert restored.segments[0].selected_audio.engine_id == "moss-tts-nano-onnx-server"
+    assert restored.segments[0].selected_audio.model_id == "MOSS-TTS-Nano-100M-ONNX"
+    assert restored.segments[0].selected_audio.generation_options == {"seed": 42}
 
 
 def test_store_rejects_unknown_schema_version(tmp_path: Path) -> None:
