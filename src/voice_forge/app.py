@@ -211,9 +211,13 @@ class VoiceForgeWindow(QMainWindow):
         if segment is not None:
             self.audio_versions.addItem("Не выбрана", None)
             for index, asset in enumerate(segment.audio_versions, start=1):
+                source_text = asset.generation_options.get("voice_forge_source_text")
+                stale_label = " · старая редакция" if (
+                    source_text is not None and source_text != segment.text
+                ) else ""
                 label = (
                     f"Версия {index} · {asset.duration_seconds:.1f} сек · "
-                    f"{asset.sample_rate} Гц"
+                    f"{asset.sample_rate} Гц{stale_label}"
                 )
                 self.audio_versions.addItem(label, str(asset.id))
             selected_index = 0
@@ -264,6 +268,27 @@ class VoiceForgeWindow(QMainWindow):
         if segment is None:
             return
         asset_id = self.audio_versions.itemData(index) if index >= 0 else None
+        if asset_id:
+            candidate = next(
+                (asset for asset in segment.audio_versions if str(asset.id) == asset_id),
+                None,
+            )
+            if candidate is not None:
+                source_text = candidate.generation_options.get("voice_forge_source_text")
+                if source_text is not None and source_text != segment.text:
+                    answer = QMessageBox.warning(
+                        self,
+                        "Старая редакция текста",
+                        "Эта озвучка была создана для другой версии текста. "
+                        "Она может не соответствовать текущему фрагменту. Использовать её?",
+                        QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                        QMessageBox.StandardButton.No,
+                    )
+                    if answer != QMessageBox.StandardButton.Yes:
+                        blocker = QSignalBlocker(self.audio_versions)
+                        self.audio_versions.setCurrentIndex(0)
+                        del blocker
+                        asset_id = None
         segment.selected_audio_id = UUID(asset_id) if asset_id else None
         segment.status = SegmentStatus.GENERATED if asset_id else SegmentStatus.DRAFT
         self._project.updated_at = utc_now()
