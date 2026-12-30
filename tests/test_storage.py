@@ -42,7 +42,8 @@ def test_project_round_trip_preserves_ids_versions_and_voice_profiles(tmp_path: 
     destination = store.save(original, tmp_path / "episode.vfproj")
     restored = store.load(destination)
 
-    assert restored.id == original.id\n    assert restored.updated_at == original.updated_at
+    assert restored.id == original.id
+    assert restored.updated_at == original.updated_at
     assert restored.title == original.title
     assert restored.original_script == original.original_script
     assert restored.voice_profiles[0].name == "Основной голос"
