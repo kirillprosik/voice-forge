@@ -102,6 +102,8 @@ def _project_to_dict(project: Project) -> dict[str, Any]:
                     str(segment.selected_audio_id) if segment.selected_audio_id else None
                 ),
                 "notes": segment.notes,
+                "source_start": segment.source_start,
+                "source_end": segment.source_end,
                 "audio_versions": [
                     {
                         "id": str(asset.id),
@@ -170,6 +172,16 @@ def _project_from_dict(data: dict[str, Any], *, base_dir: Path) -> Project:
                 else None
             ),
             notes=str(raw_segment.get("notes", "")),
+            source_start=(
+                int(raw_segment["source_start"])
+                if raw_segment.get("source_start") is not None
+                else None
+            ),
+            source_end=(
+                int(raw_segment["source_end"])
+                if raw_segment.get("source_end") is not None
+                else None
+            ),
         )
         for raw_asset in raw_segment.get("audio_versions", []):
             segment.audio_versions.append(
