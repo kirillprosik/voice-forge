@@ -38,8 +38,8 @@ Adapters
 ## Core workflow
 
 1. Create a project and import a script.
-2. Normalize text without destroying the original.
-3. Split text into editable segments while preserving order and source offsets.
+2. Normalize text at synthesis time without destroying the original.
+3. Split text into editable segments while preserving order and source offsets; the import service stores these ranges in the project.
 4. Assign a voice profile and engine configuration.
 5. Generate each segment as an independent asset.
 6. Allow a segment to be regenerated without invalidating unrelated assets.
@@ -69,7 +69,7 @@ Adapters
 
 Segment generation is orchestrated by an application service. Each run creates a new versioned WAV asset and records engine ID, model ID and JSON-safe generation options. A failed regeneration does not remove previously generated audio.
 
-Projects are stored as versioned UTF-8 JSON files with the `.vfproj` extension. Saves use a temporary file and atomic replacement. Relative voice-reference and generated-audio paths resolve from the project file's directory, allowing a project folder to move as a unit. Model weights and generated media are not embedded in the project file.
+Imported segment text remains unchanged in the project; the Russian speech normalizer produces a separate synthesis string and records it with generation provenance.\n\nProjects are stored as versioned UTF-8 JSON files with the `.vfproj` extension. Saves use a temporary file and atomic replacement. Relative voice-reference and generated-audio paths resolve from the project file's directory, allowing a project folder to move as a unit. Model weights and generated media are not embedded in the project file.
 
 ## First implementation slice
 
