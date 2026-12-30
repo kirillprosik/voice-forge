@@ -10,7 +10,12 @@ from voice_forge.storage import JsonProjectStore, ProjectStorageError
 
 
 def _sample_project() -> Project:
-    project = Project(title="Документальный выпуск", original_script="Первый абзац.\n\nВторой абзац.")
+    project = Project(
+        title="Документальный выпуск",
+        original_script="Первый абзац.\
+\
+Второй абзац.",
+    )
     project.voice_profiles.append(
         VoiceProfile(
             name="Основной голос",
@@ -43,10 +48,16 @@ def test_project_round_trip_preserves_ids_versions_and_voice_profiles(tmp_path: 
     assert restored.title == original.title
     assert restored.original_script == original.original_script
     assert restored.voice_profiles[0].name == "Основной голос"
-    assert (\n        restored.voice_profiles[0].reference_audio\n        == (tmp_path / "voices/narrator.wav").resolve()\n    )
+    assert (
+        restored.voice_profiles[0].reference_audio
+        == (tmp_path / "voices/narrator.wav").resolve()
+    )
     assert [segment.order for segment in restored.segments] == [0, 1]
     assert restored.segments[0].selected_audio is not None
-    assert (\n        restored.segments[0].selected_audio.path\n        == (tmp_path / "audio/segment-001.wav").resolve()\n    )
+    assert (
+        restored.segments[0].selected_audio.path
+        == (tmp_path / "audio/segment-001.wav").resolve()
+    )
     assert restored.segments[0].selected_audio.duration_seconds == 3.25
 
 
