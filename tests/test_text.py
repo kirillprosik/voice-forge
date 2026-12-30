@@ -11,7 +11,7 @@ def test_split_script_preserves_exact_source_ranges() -> None:
 
 def test_abbreviations_and_initials_do_not_split_sentences() -> None:
     source = "А. С. Пушкин жил в XIX в. Это известно. Он изучал т. е. историю."
-    chunks = split_script(source)
+    chunks = split_script(source, max_chars=45)
     assert [chunk.text for chunk in chunks] == [
         "А. С. Пушкин жил в XIX в. Это известно.",
         "Он изучал т. е. историю.",
