@@ -1,8 +1,8 @@
-# Voice Forge architecture
+# Голосовой цех architecture
 
 ## Product boundary
 
-Voice Forge owns the authoring workflow and project data. A TTS engine only converts a text segment plus voice-conditioning data into audio. The UI must not call a model implementation directly.
+Голосовой цех owns the authoring workflow and project data. A TTS engine only converts a text segment plus voice-conditioning data into audio. The UI must not call a model implementation directly.
 
 ## High-level components
 
@@ -75,7 +75,7 @@ Projects are stored as versioned UTF-8 JSON files with the `.vfproj` extension. 
 
 ## Desktop shell
 
-The optional PySide6 UI currently handles text-script import, segment editing, project open/save, selected-version WAV preview, and lossless master export. It does not yet invoke the MOSS engine. The UI depends only on application services and domain objects, so the model runtime remains replaceable.
+The PySide6 UI handles text-script import, segment editing, voice-profile creation with an explicit voice-rights confirmation, project open/save, selected-version WAV preview, and lossless master export. MOSS startup and per-segment generation run in a background QThread so long model loads do not freeze the window. The UI calls application services rather than model APIs directly, keeping the runtime replaceable. The internal Python package remains `voice_forge`.
 
 ## First implementation slice
 
