@@ -76,7 +76,7 @@ Projects are stored as versioned UTF-8 JSON files with the `.vfproj` extension. 
 
 ## Desktop shell
 
-The PySide6 UI handles text-script import, segment editing, voice-profile creation with an explicit voice-rights confirmation, standalone short voice auditions, project open/save, selected-version WAV preview, and lossless master export. Voice auditions use the profile's saved generation options but do not create or alter script segments or their version history. MOSS startup and per-segment generation run in a background QThread so long model loads do not freeze the window. The UI calls application services rather than model APIs directly, keeping the runtime replaceable. The internal Python package remains `voice_forge`.
+The PySide6 UI handles text-script import, segment editing, voice-profile creation with an explicit voice-rights confirmation and a PCM WAV reference-quality check (duration, peak, RMS, silence and clipping), standalone short voice auditions, project open/save, selected-version WAV preview, and lossless master export. Voice auditions use the profile's saved generation options but do not create or alter script segments or their version history. MOSS startup and per-segment generation run in a background QThread so long model loads do not freeze the window. The UI calls application services rather than model APIs directly, keeping the runtime replaceable. The internal Python package remains `voice_forge`.
 
 ## First implementation slice
 
