@@ -65,7 +65,7 @@ class JsonProjectStore:
             raw_project = payload.get("project")
             if not isinstance(raw_project, dict):
                 raise ValueError("project field must be an object")
-            return _project_from_dict(raw_project)
+            return _project_from_dict(raw_project, base_dir=source.parent)
         except (OSError, UnicodeError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
             raise ProjectStorageError(f"Could not load project from {source}: {exc}") from exc
 
@@ -116,7 +116,7 @@ def _project_to_dict(project: Project) -> dict[str, Any]:
     }
 
 
-def _project_from_dict(data: dict[str, Any]) -> Project:
+def _project_from_dict(data: dict[str, Any], *, base_dir: Path) -> Project:
     project = Project(
         id=UUID(data["id"]),
         title=str(data["title"]),
@@ -132,7 +132,7 @@ def _project_from_dict(data: dict[str, Any]) -> Project:
                 name=str(raw_voice["name"]),
                 language=str(raw_voice["language"]),
                 reference_audio=(
-                    Path(raw_voice["reference_audio"])
+                    _resolve_stored_path(raw_voice["reference_audio"], base_dir)
                     if raw_voice.get("reference_audio")
                     else None
                 ),
@@ -156,7 +156,7 @@ def _project_from_dict(data: dict[str, Any]) -> Project:
             segment.audio_versions.append(
                 AudioAsset(
                     id=UUID(raw_asset["id"]),
-                    path=Path(raw_asset["path"]),
+                    path=_resolve_stored_path(raw_asset["path"], base_dir),
                     sample_rate=int(raw_asset["sample_rate"]),
                     channels=int(raw_asset["channels"]),
                     duration_seconds=float(raw_asset["duration_seconds"]),
@@ -173,3 +173,10 @@ def _parse_datetime(value: str) -> datetime:
     if parsed.tzinfo is None:
         raise ValueError("project timestamps must include a timezone")
     return parsed
+
+
+def _resolve_stored_path(value: str, base_dir: Path) -> Path:
+    stored = Path(value)
+    if stored.is_absolute():
+        return stored
+    return (base_dir / stored).resolve()
