@@ -37,7 +37,7 @@ Settings:
 - `startup_timeout`: maximum time to wait for model/server startup.
 - `request_timeout`: maximum time to wait for one synthesis request.
 
-Pass a reference recording using `TTSRequest.reference_audio`. The desktop app also provides a short voice-profile audition: it synthesizes a user-entered phrase using the selected profile's current reference and generation settings, then plays the result without attaching it to a script segment. The current upstream ONNX server generation endpoint requires reference audio; built-in preset selection is not exposed by this adapter.
+Pass a reference recording using `TTSRequest.reference_audio`. The desktop app accepts uncompressed PCM WAV reference recordings and inspects duration, peak level, RMS level, digital silence and clipping before saving a profile. Duration and level recommendations are warnings, not hard model requirements. The ONNX runtime resamples the reference and converts channel count internally. The desktop app also provides a short voice-profile audition: it synthesizes a user-entered phrase using the selected profile's current reference and generation settings, then plays the result without attaching it to a script segment. The current upstream ONNX server generation endpoint requires reference audio; built-in preset selection is not exposed by this adapter.
 
 ## Important limitations
 
