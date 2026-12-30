@@ -17,6 +17,19 @@ The project separates script preparation, segment editing, audio project managem
 
 The current normalizer is intentionally conservative: it spells integers up to 999,999; handles calendar-valid dotted dates from 2000 through 2030; decimals up to three fractional digits; percentages; rubles/kopeks; and km/kg/g/l units. Ambiguous dates, long identifiers, zero-padded codes and unsupported numeric forms are preserved.
 
+## Run the desktop interface
+
+On Windows 11 with Python 3.12:
+
+```powershell
+py -3.12 -m venv .venv
+.venv\\Scripts\\Activate.ps1
+python -m pip install -e ".[desktop]"
+python -m voice_forge.app
+```
+
+The initial desktop shell supports importing a UTF-8 text script, editing segments, selecting existing audio versions, previewing a selected WAV, saving/opening `.vfproj` projects and exporting a combined WAV. Model generation is not yet exposed in the UI; the MOSS adapter still needs validation on a real Windows installation.
+
 ## Initial technical direction
 
 - Application language: Python.
@@ -34,6 +47,7 @@ The current normalizer is intentionally conservative: it spells integers up to 9
 - Versioned, atomic JSON project persistence with project-relative media paths.
 - Per-segment generation service with independent regeneration, retained prior versions and engine/model provenance. Speech normalization is applied at synthesis time while original editable text remains untouched.
 - Lossless WAV assembly in project order, optional pauses, format validation and atomic export.
+- Initial PySide6 desktop shell for script import, segment editing, project persistence, WAV preview and master export.
 - Unit tests for domain, text preparation, project persistence, generation and audio assembly.
 
 The MOSS adapter is not yet verified against a real local model. GitHub Actions has also been queuing jobs without assigning runners, so test and lint results remain unconfirmed. Do not treat this repository as a packaged, ready-to-run desktop application yet.
