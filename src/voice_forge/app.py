@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 import sys
+from threading import Event
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -12,6 +13,7 @@ try:
     from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
     from PySide6.QtWidgets import (
         QApplication,
+        QProgressDialog,
         QComboBox,
         QFileDialog,
         QHBoxLayout,
@@ -34,6 +36,7 @@ except ImportError as exc:  # pragma: no cover - depends on optional desktop ext
     ) from exc
 
 from voice_forge.assembly import AudioAssemblyError, AudioAssemblyService
+from voice_forge.batch_generation import BatchGenerationResult, BatchGenerationService
 from voice_forge.domain import Project, SegmentStatus, VoiceProfile, utc_now
 from voice_forge.generation import SegmentGenerationService
 from voice_forge.moss_engine import MossTTSNanoEngine
@@ -63,6 +66,40 @@ class GenerationWorker(QThread):
             self.completed_asset.emit(asset)
 
 
+class BatchGenerationWorker(QThread):
+    """Run the pending-segment queue without blocking the desktop UI."""
+
+    progress = Signal(int, int, str)
+    completed_result = Signal(object)
+    failed_message = Signal(str)
+
+    def __init__(self, service: BatchGenerationService, project, voice) -> None:
+        super().__init__()
+        self._service = service
+        self._project = project
+        self._voice = voice
+        self._cancel_event = Event()
+
+    def cancel(self) -> None:
+        """Request cancellation after the current synthesis request."""
+        self._cancel_event.set()
+
+    def run(self) -> None:
+        try:
+            result = self._service.generate_pending(
+                self._project,
+                self._voice,
+                on_progress=lambda done, total, segment: self.progress.emit(
+                    done, total, segment.text
+                ),
+                should_cancel=self._cancel_event.is_set,
+            )
+        except Exception as exc:
+            self.failed_message.emit(str(exc))
+        else:
+            self.completed_result.emit(result)
+
+
 class VoiceForgeWindow(QMainWindow):
     """Project editor with segment preview and WAV master export."""
 
@@ -78,7 +115,8 @@ class VoiceForgeWindow(QMainWindow):
         self._dirty = False
         self._loading = False
         self._engine: MossTTSNanoEngine | None = None
-        self._worker: GenerationWorker | None = None
+        self._worker: QThread | None = None
+        self._batch_progress: QProgressDialog | None = None
         self._last_generation_succeeded = False
 
         self._player = QMediaPlayer(self)
@@ -142,9 +180,11 @@ class VoiceForgeWindow(QMainWindow):
         self.play_button = QPushButton("Прослушать фрагмент")
         self.stop_button = QPushButton("Стоп")
         self.generate_button = QPushButton("Озвучить фрагмент")
+        self.generate_all_button = QPushButton("Озвучить все")
         playback.addWidget(self.play_button)
         playback.addWidget(self.stop_button)
         playback.addWidget(self.generate_button)
+        playback.addWidget(self.generate_all_button)
         playback.addStretch(1)
         editor_layout.addLayout(playback)
         splitter.addWidget(editor_panel)
@@ -166,6 +206,7 @@ class VoiceForgeWindow(QMainWindow):
         self.add_voice_button.clicked.connect(self._add_voice_profile)
         self.voice_profiles.currentIndexChanged.connect(self._update_actions)
         self.generate_button.clicked.connect(self._generate_selected_segment)
+        self.generate_all_button.clicked.connect(self._generate_pending_segments)
 
     def _update_actions(self) -> None:
         has_project = self._project is not None
@@ -182,6 +223,9 @@ class VoiceForgeWindow(QMainWindow):
         self.audio_versions.setEnabled(not busy)
         self.generate_button.setEnabled(
             bool(has_segment and self._selected_voice() and not busy)
+        )
+        self.generate_all_button.setEnabled(
+            bool(has_project and self._selected_voice() and not busy)
         )
         self.play_button.setEnabled(bool(has_segment and self._selected_audio() and not busy))
         self.stop_button.setEnabled(
@@ -418,6 +462,147 @@ class VoiceForgeWindow(QMainWindow):
             self.statusBar().showMessage(
                 "Не удалось сохранить статус ошибки. Нажми «Сохранить», чтобы не потерять его."
             )
+
+    def _generate_pending_segments(self) -> None:
+        if self._project is None:
+            return
+        if self._project_path is None:
+            QMessageBox.information(
+                self,
+                "Сначала сохрани проект",
+                "Перед пакетной озвучкой сохрани проект. Все аудиофайлы будут "
+                "располагаться рядом с ним.",
+            )
+            self._save_project()
+            if self._project_path is None:
+                return
+        if self._dirty:
+            self._save_project()
+            if self._dirty:
+                return
+
+        voice = self._selected_voice()
+        if voice is None:
+            QMessageBox.information(
+                self,
+                "Не выбран голос",
+                "Выбери голосовой профиль перед запуском очереди.",
+            )
+            return
+        if voice.reference_audio is None or not voice.reference_audio.is_file():
+            QMessageBox.warning(
+                self,
+                "Нет записи голоса",
+                "Для выбранного профиля не найден референсный аудиофайл.",
+            )
+            return
+
+        pending_count = sum(
+            segment.status
+            in {
+                SegmentStatus.DRAFT,
+                SegmentStatus.READY,
+                SegmentStatus.FAILED,
+            }
+            for segment in self._project.segments
+        )
+        if pending_count == 0:
+            QMessageBox.information(
+                self,
+                "Нет фрагментов для озвучки",
+                "Все фрагменты уже имеют готовую озвучку.",
+            )
+            return
+
+        if self._engine is None:
+            runtime_dir = self._project_path.parent / "moss_runtime"
+            self._engine = MossTTSNanoEngine(output_dir=runtime_dir)
+        generation = SegmentGenerationService(
+            self._engine,
+            self._project_path.parent / "audio",
+        )
+        batch = BatchGenerationService(generation)
+        self._worker = BatchGenerationWorker(batch, self._project, voice)
+        self._worker.progress.connect(self._on_batch_progress)
+        self._worker.completed_result.connect(self._on_batch_completed)
+        self._worker.failed_message.connect(self._on_batch_failed)
+        self._worker.finished.connect(self._on_batch_thread_finished)
+
+        self._batch_progress = QProgressDialog(
+            "Подготовка очереди…",
+            "Остановить после текущего фрагмента",
+            0,
+            pending_count,
+            self,
+        )
+        self._batch_progress.setWindowTitle("Пакетная озвучка")
+        self._batch_progress.setWindowModality(Qt.WindowModality.WindowModal)
+        self._batch_progress.setMinimumDuration(0)
+        self._batch_progress.setAutoClose(False)
+        self._batch_progress.setAutoReset(False)
+        self._batch_progress.canceled.connect(self._worker.cancel)
+
+        self.statusBar().showMessage(
+            f"Пакетная озвучка: в очереди {pending_count} фрагментов…"
+        )
+        self._update_actions()
+        self._worker.start()
+
+    def _on_batch_progress(self, done: int, total: int, text: str) -> None:
+        if self._batch_progress is None:
+            return
+        self._batch_progress.setMaximum(total)
+        self._batch_progress.setValue(done)
+        preview = " ".join(text.split())
+        if len(preview) > 72:
+            preview = preview[:69] + "…"
+        self._batch_progress.setLabelText(
+            f"Готово {done} из {total}.\nПоследний фрагмент: {preview}"
+        )
+
+    def _on_batch_completed(self, result: BatchGenerationResult) -> None:
+        self._dirty = True
+        self._refresh_segments()
+        self._load_selected_segment()
+        self._save_project()
+
+        summary = (
+            f"Успешно озвучено: {result.succeeded}\n"
+            f"Ошибок: {len(result.failures)}\n"
+            f"Пропущено готовых: {result.skipped}"
+        )
+        if result.cancelled:
+            summary += "\nОчередь остановлена после текущего фрагмента."
+        if self._dirty:
+            summary += "\n\nПроект не удалось сохранить. Нажми «Сохранить»."
+        else:
+            summary += "\n\nПроект автоматически сохранён."
+        if result.failures:
+            details = "\n".join(
+                f"• {failure.segment_id}: {failure.message}"
+                for failure in result.failures[:5]
+            )
+            if len(result.failures) > 5:
+                details += f"\n…и ещё {len(result.failures) - 5} ошибок."
+            summary += f"\n\nПервые ошибки:\n{details}"
+        self.statusBar().showMessage(
+            f"Очередь завершена: {result.succeeded}/{result.total} успешно."
+        )
+        QMessageBox.information(self, "Пакетная озвучка завершена", summary)
+
+    def _on_batch_failed(self, message: str) -> None:
+        QMessageBox.critical(
+            self,
+            "Ошибка пакетной озвучки",
+            f"Очередь аварийно остановлена: {message}",
+        )
+
+    def _on_batch_thread_finished(self) -> None:
+        if self._batch_progress is not None:
+            self._batch_progress.close()
+            self._batch_progress = None
+        self._worker = None
+        self._update_actions()
 
     def _selected_segment(self):
         if self._project is None:
