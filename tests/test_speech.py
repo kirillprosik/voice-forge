@@ -25,6 +25,8 @@ def test_integer_gender_for_thousands_group() -> None:
 def test_date_percent_currency_and_units() -> None:
     assert normalize_for_speech("5.03.2026") == "пятого марта две тысячи двадцать шестого года"
     assert normalize_for_speech("21%") == "двадцать один процент"
+    assert normalize_for_speech("1,5%") == "одна целая пять десятых процента"
+    assert normalize_for_speech("12,50 руб.") == "двенадцать рублей пятьдесят копеек"
     assert normalize_for_speech("5 руб.") == "пять рублей"
     assert normalize_for_speech("12 км") == "двенадцать километров"
     assert normalize_for_speech("2 кг") == "два килограмма"
