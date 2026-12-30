@@ -81,11 +81,9 @@ class MossTTSNanoEngine:
                 str(text_path),
                 "--output-audio-path",
                 str(staged_audio),
-                "--disable-wetext-processing",
-                "--disable-normalize-tts-text",
             ]
             if self._model_dir is not None:
-                args.extend(["--model-dir", str(self._model_dir.resolve())])
+                args.extend(["--onnx-model-dir", str(self._model_dir.resolve())])
             if reference is not None:
                 args.extend(["--prompt-speech", str(reference)])
             elif request.options.get("voice"):
