@@ -166,3 +166,34 @@ def test_failed_engine_removes_partial_output_file(tmp_path: Path) -> None:
         )
 
     assert not list(tmp_path.rglob("version-0001.wav"))
+
+
+
+def test_generation_uses_voice_profile_settings_and_allows_overrides(
+    tmp_path: Path,
+) -> None:
+    project, segment, voice = _project()
+    voice.generation_options = {
+        "seed": 123,
+        "voice_clone_max_text_tokens": 88,
+        "max_new_frames": 500,
+        "normalize_text": False,
+    }
+    engine = FakeEngine()
+
+    SegmentGenerationService(engine, tmp_path).generate(
+        project,
+        segment,
+        voice,
+        options={"seed": 321},
+    )
+
+    assert engine.requests[0].options == {
+        "seed": 321,
+        "voice_clone_max_text_tokens": 88,
+        "max_new_frames": 500,
+    }
+    asset = segment.selected_audio
+    assert asset is not None
+    assert asset.generation_options["normalize_text"] is False
+    assert asset.generation_options["seed"] == 321
