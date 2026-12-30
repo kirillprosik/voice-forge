@@ -23,7 +23,7 @@ On Windows 11 with Python 3.12:
 
 ```powershell
 py -3.12 -m venv .venv
-.venv\\Scripts\\Activate.ps1
+.venv\Scripts\Activate.ps1
 python -m pip install -e ".[desktop]"
 python -m voice_forge.app
 ```
@@ -48,7 +48,7 @@ The initial desktop shell supports importing a UTF-8 text script, editing segmen
 - Per-segment generation service with independent regeneration, retained prior versions and engine/model provenance. Speech normalization is applied at synthesis time while original editable text remains untouched.
 - Lossless WAV assembly in project order, optional pauses, format validation and atomic export.
 - Initial PySide6 desktop shell for script import, segment editing, project persistence, WAV preview and master export.
-- Unit tests for domain, text preparation, project persistence, generation and audio assembly.
+- Unit tests for domain, text preparation, script import, project persistence, generation and audio assembly.
 
 The MOSS adapter is not yet verified against a real local model. GitHub Actions has also been queuing jobs without assigning runners, so test and lint results remain unconfirmed. Do not treat this repository as a packaged, ready-to-run desktop application yet.
 
