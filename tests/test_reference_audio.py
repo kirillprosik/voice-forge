@@ -21,8 +21,11 @@ def _write_wav(
         audio.setnchannels(channels)
         audio.setsampwidth(width)
         audio.setframerate(rate)
-        audio.writeframes(b"".join(int(sample).to_bytes(width, "little", signed=width != 1)
-                                   for sample in samples))
+        frames = (
+            int(sample).to_bytes(width, "little", signed=width != 1)
+            for sample in samples
+        )
+        audio.writeframes(b"".join(frames))
 
 
 def test_inspects_clean_reference_and_reports_metadata(tmp_path: Path) -> None:
