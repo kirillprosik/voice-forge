@@ -7,7 +7,13 @@ The project separates the desktop/workspace experience, text preparation pipelin
 ## Product goals
 
 - Import and work with long scripts.
-- Normalize text and split it into editable semantic segments.
+- Normalize Russian numbers, supported dates, percentages, ruble amounts and common units.
+- Split text into editable sentence-based chunks while preserving source offsets.
+
+The current normalizer is intentionally conservative: it spells integers up to 999,999,
+handles calendar-valid dotted dates from 2000 through 2030, decimals up to three
+fractional digits, percentages, rubles/kopeks and km/kg/g/l units. Ambiguous dates,
+long identifiers, zero-padded codes and unsupported numeric forms are preserved.
 - Generate and regenerate individual segments without rebuilding the entire narration.
 - Keep voice profiles and reference recordings attached to a project.
 - Preview, reorder, and manage generated segments.
