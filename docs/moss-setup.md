@@ -1,7 +1,6 @@
 # MOSS-TTS-Nano engine setup
 
-Voice Forge integrates with MOSS through the upstream `moss-tts-nano` command.
-It does not copy MOSS source files or bundle model weights.
+Voice Forge integrates with the upstream `moss-tts-nano` package. It does not copy MOSS source files or bundle model weights.
 
 ## Runtime choice
 
@@ -10,35 +9,41 @@ Use the ONNX backend on CPU first:
 - TTS model: `OpenMOSS-Team/MOSS-TTS-Nano-100M-ONNX`
 - Audio tokenizer: `OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX`
 - Backend: ONNX Runtime CPU
-- Reference audio: optional; when supplied, MOSS uses it for voice cloning.
+- Voice conditioning: reference audio uploaded with each generation request.
 
-The upstream ONNX model card describes the ONNX graph export and its companion audio-tokenizer model. Both model repositories currently declare Apache-2.0. Keep the downloaded model files outside the Voice Forge Git repository.
+The upstream README describes the ONNX export as a standalone inference path that removes the PyTorch dependency during inference. Keep downloaded model files outside the Voice Forge Git repository.
 
 ## Install
 
-Follow the current upstream installation instructions for MOSS-TTS-Nano, then install Voice Forge in the same Python environment so the `moss-tts-nano` executable is visible to the application.
+Follow the current installation instructions in the upstream repository, then install Voice Forge in the same Python environment so the `moss-tts-nano` executable is visible.
 
 Upstream repository: https://github.com/OpenMOSS/MOSS-TTS-Nano
 
-The upstream project currently recommends Python 3.12. Its project metadata currently lists PyTorch and torchaudio as dependencies even though its ONNX inference documentation describes a torch-free ONNX execution path. Therefore, do not assume the installer is small or PyTorch-free; verify the exact dependency resolution for the target Windows environment before packaging.
+The upstream project recommends Python 3.12. Confirm the exact package resolution on the target Windows machine before packaging; do not assume the whole development install is small just because the ONNX inference backend avoids PyTorch at runtime.
 
-## Voice Forge adapter
+## Persistent server adapter
 
-`MossTTSNanoEngine` invokes the documented CLI with `--backend onnx` and `--execution-provider cpu`. It writes the segment text to a temporary UTF-8 file, asks MOSS to write a temporary WAV, validates the WAV header, then copies the completed audio to the requested output path.
+`MossTTSNanoEngine` starts the upstream `moss-tts-nano serve --backend onnx` process once, waits for `/health`, and sends segments to `/api/generate`. The ONNX runtime remains resident between requests. The server returns base64-encoded WAV audio; Voice Forge validates the WAV metadata before accepting the asset.
 
-Optional adapter settings:
+The adapter can also connect to an already-running compatible MOSS server at the configured host and port. It only terminates a process that it started itself.
+
+Settings:
 
 - `command`: executable name or full path, default `moss-tts-nano`.
 - `model_dir`: local ONNX model directory passed as `--onnx-model-dir`.
+- `output_dir`: MOSS server output directory.
+- `host` / `port`: local bind address, default `127.0.0.1:18083`.
 - `cpu_threads`: ONNX Runtime thread count, default 4.
-- `execution_provider`: `cpu` by default; `cuda` only when the matching ONNX Runtime GPU package and hardware are available.
+- `startup_timeout`: maximum time to wait for model/server startup.
+- `request_timeout`: maximum time to wait for one synthesis request.
 
-Pass a reference recording using `TTSRequest.reference_audio`. Otherwise, a built-in voice preset can be selected with `TTSRequest.options["voice"]`.
+Pass a reference recording using `TTSRequest.reference_audio`. The current upstream ONNX server generation endpoint requires reference audio; built-in preset selection is not exposed by this adapter.
 
 ## Important limitations
 
 - The persistent-server adapter and mocked HTTP tests are implemented, but have not yet been validated against a real local MOSS installation or real audio.
-- Model downloads and first-run cache creation are performed by the upstream MOSS runtime, not by Voice Forge.
+- The server may download model files on first start if no local model directory is configured.
 - Voice cloning must only be used with a recording the user owns or has permission to use.
-- Voice Forge's own speech normalizer is not yet wired into the generation service. MOSS currently applies its own default text cleanup.
-- MOSS's long-text chunking is internal to one generation call. Voice Forge still generates and tracks its own editable segments independently.
+- Voice Forge's own speech normalizer is not yet wired into the generation service. The adapter disables MOSS's optional text-normalization stages so we can later control normalization consistently in Voice Forge.
+- MOSS performs internal text chunking; Voice Forge still tracks its own editable segments independently.
+- The upstream server currently returns each generated segment as a complete WAV payload. Streaming playback and incremental WAV writing are future work.
