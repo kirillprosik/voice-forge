@@ -6,6 +6,7 @@ patterns. Unknown or ambiguous forms are preserved instead of being guessed.
 from __future__ import annotations
 
 import re
+from datetime import date
 
 
 _ONES_M = ("ноль", "один", "два", "три", "четыре", "пять", "шесть", "семь", "восемь", "девять")
@@ -99,7 +100,9 @@ def _year_words(year: int) -> str | None:
 
 def _date(match: re.Match[str]) -> str:
     day, month, year = map(int, match.groups())
-    if not (1 <= day <= 31 and 1 <= month <= 12):
+    try:
+        date(year, month, day)
+    except ValueError:
         return match.group(0)
     year_words = _year_words(year)
     if year_words is None:
@@ -113,7 +116,7 @@ def _decimal_words(raw: str) -> str:
     whole, fraction = re.split(r"[,.]", raw)
     digits = len(fraction)
     if digits > 3:
-        return sign + raw.replace(".", " запятая ").replace(",", " запятая ")
+        return sign + raw
     denominator = ("десятая", "сотая", "тысячная")[digits - 1]
     denominator_plural = ("десятых", "сотых", "тысячных")[digits - 1]
     numerator = int(fraction)
