@@ -88,7 +88,7 @@ class AudioAssemblyService:
                         sample_width=wav.getsampwidth(),
                         frame_count=wav.getnframes(),
                     )
-            except (wave.Error, OSError) as exc:
+            except (wave.Error, OSError, EOFError) as exc:
                 raise AudioAssemblyError(
                     f"cannot read WAV file {source}: {exc}"
                 ) from exc
@@ -144,7 +144,7 @@ class AudioAssemblyService:
             with temporary_path.open("rb+") as assembled:
                 os.fsync(assembled.fileno())
             os.replace(temporary_path, destination)
-        except (OSError, wave.Error) as exc:
+        except (OSError, wave.Error, EOFError, ValueError) as exc:
             if temporary_path is not None:
                 temporary_path.unlink(missing_ok=True)
             raise AudioAssemblyError(f"could not assemble project audio: {exc}") from exc
