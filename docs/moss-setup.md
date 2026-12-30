@@ -37,7 +37,7 @@ Pass a reference recording using `TTSRequest.reference_audio`. Otherwise, a buil
 
 ## Important limitations
 
-- The adapter is implemented, but has not yet been validated against a real local MOSS installation or real audio.
+- The persistent-server adapter and mocked HTTP tests are implemented, but have not yet been validated against a real local MOSS installation or real audio.
 - Model downloads and first-run cache creation are performed by the upstream MOSS runtime, not by Voice Forge.
 - Voice cloning must only be used with a recording the user owns or has permission to use.
 - Voice Forge's own speech normalizer is not yet wired into the generation service. MOSS currently applies its own default text cleanup.
