@@ -34,8 +34,8 @@ except ImportError as exc:  # pragma: no cover - depends on optional desktop ext
 
 from voice_forge.assembly import AudioAssemblyError, AudioAssemblyService
 from voice_forge.domain import Project, SegmentStatus, VoiceProfile, utc_now
-from voice_forge.generation import GenerationError, SegmentGenerationService
-from voice_forge.moss_engine import MossEngineError, MossTTSNanoEngine
+from voice_forge.generation import SegmentGenerationService
+from voice_forge.moss_engine import MossTTSNanoEngine
 from voice_forge.script import ScriptImportService
 from voice_forge.storage import JsonProjectStore, ProjectStorageError
 
@@ -315,6 +315,10 @@ class VoiceForgeWindow(QMainWindow):
             )
             self._save_project()
             if self._project_path is None:
+                return
+        if self._dirty:
+            self._save_project()
+            if self._dirty:
                 return
         segment = self._selected_segment()
         voice = self._selected_voice()
