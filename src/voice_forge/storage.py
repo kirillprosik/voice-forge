@@ -133,6 +133,7 @@ def _project_to_dict(project: Project, *, base_dir: Path) -> dict[str, Any]:
                     else None
                 ),
                 "notes": voice.notes,
+                "generation_options": voice.generation_options,
             }
             for voice in project.voice_profiles
         ],
@@ -160,6 +161,7 @@ def _project_from_dict(data: dict[str, Any], *, base_dir: Path) -> Project:
                     else None
                 ),
                 notes=str(raw_voice.get("notes", "")),
+                generation_options=dict(raw_voice.get("generation_options", {})),
             )
         )
 
