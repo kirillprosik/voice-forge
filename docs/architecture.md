@@ -1,0 +1,70 @@
+# Voice Forge architecture
+
+## Product boundary
+
+Voice Forge owns the authoring workflow and project data. A TTS engine only converts a text segment plus voice-conditioning data into audio. The UI must not call a model implementation directly.
+
+## High-level components
+
+```text
+Desktop UI
+  |
+Application services
+  |-- Project service
+  |-- Script import service
+  |-- Text preparation service
+  |-- Segment generation service
+  |-- Audio assembly/export service
+  |
+Domain model
+  |-- Project
+  |-- Script
+  |-- Segment
+  |-- VoiceProfile
+  |-- GenerationJob
+  |-- AudioAsset
+  |
+Ports / interfaces
+  |-- TTS engine
+  |-- Audio renderer
+  |-- Project storage
+  |
+Adapters
+  |-- MOSS-TTS-Nano (first candidate)
+  |-- Future engines
+  |-- Local filesystem
+```
+
+## Core workflow
+
+1. Create a project and import a script.
+2. Normalize text without destroying the original.
+3. Split text into editable segments while preserving order and source offsets.
+4. Assign a voice profile and engine configuration.
+5. Generate each segment as an independent asset.
+6. Allow a segment to be regenerated without invalidating unrelated assets.
+7. Assemble selected segment versions in project order.
+8. Export a WAV master and retain project metadata.
+
+## Initial domain entities
+
+- **Project:** project identity, title, language, settings, ordered scripts and segments.
+- **Script:** original imported text and normalized representation.
+- **Segment:** stable ID, order, text, status, selected audio version, optional notes.
+- **VoiceProfile:** display name, reference audio path, language and user-owned settings.
+- **GenerationJob:** engine ID, segment ID, parameters, timestamps and result/error state.
+- **AudioAsset:** file path, sample rate, channels, duration, format and provenance.
+
+## Design rules
+
+- Stable IDs: changing segment text must not change its identity.
+- Immutable generation history: a new generation creates a new audio version.
+- Local-first: project files and generated audio remain on the user's machine by default.
+- Engine isolation: model-specific options live inside the engine adapter.
+- Reproducibility: store engine/model version and generation parameters with every asset.
+- Safe failure: a failed segment must not corrupt completed segments or the project.
+- Explicit consent: voice cloning workflows must require the user to confirm they have rights to use the reference voice.
+
+## First implementation slice
+
+Build the domain model and a minimal engine protocol before building the UI. Then add a fake/deterministic engine for tests, followed by the real MOSS adapter. This keeps project management testable without downloading model weights.
