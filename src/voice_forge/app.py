@@ -162,6 +162,7 @@ class VoiceForgeWindow(QMainWindow):
         self.play_button.clicked.connect(self._play_selected)
         self.stop_button.clicked.connect(self._player.stop)
         self.add_voice_button.clicked.connect(self._add_voice_profile)
+        self.voice_profiles.currentIndexChanged.connect(self._update_actions)
         self.generate_button.clicked.connect(self._generate_selected_segment)
 
     def _update_actions(self) -> None:
