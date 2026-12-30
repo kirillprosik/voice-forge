@@ -6,6 +6,7 @@ from pathlib import Path
 
 from voice_forge.domain import AudioAsset, Project, Segment, SegmentStatus, VoiceProfile, utc_now
 from voice_forge.engine import TTSEngine, TTSRequest
+from voice_forge.speech import normalize_for_speech
 
 
 class GenerationError(RuntimeError):
@@ -33,6 +34,17 @@ class SegmentGenerationService:
             raise ValueError("voice profile does not belong to this project")
 
         generation_options = dict(options or {})
+        normalize_text = bool(generation_options.pop("normalize_text", True))
+        use_russian_normalizer = normalize_text and project.language.lower().startswith("ru")
+        speech_text = (
+            normalize_for_speech(segment.text) if use_russian_normalizer else segment.text
+        )
+        engine_options = dict(generation_options)
+        asset_options = dict(generation_options)
+        asset_options["voice_forge_speech_text"] = speech_text
+        asset_options["voice_forge_normalizer"] = (
+            "ru-numeric-v1" if use_russian_normalizer else "disabled"
+        )
         version = len(segment.audio_versions) + 1
         output_path = (
             self._output_dir
@@ -46,11 +58,11 @@ class SegmentGenerationService:
         try:
             result = self._engine.generate(
                 TTSRequest(
-                    text=segment.text,
+                    text=speech_text,
                     language=project.language,
                     output_path=output_path,
                     reference_audio=voice.reference_audio,
-                    options=generation_options,
+                    options=engine_options,
                 )
             )
             generated_path = Path(result.output_path).expanduser().resolve()
@@ -68,7 +80,7 @@ class SegmentGenerationService:
                 duration_seconds=result.duration_seconds,
                 engine_id=result.engine_id,
                 model_id=result.model_id,
-                generation_options=generation_options,
+                generation_options=asset_options,
             )
             segment.add_audio_version(asset)
             project.updated_at = utc_now()
