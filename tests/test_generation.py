@@ -134,3 +134,34 @@ def test_generation_can_disable_voice_forge_text_normalization(tmp_path: Path) -
     )
 
     assert engine.requests[0].text == "Дата 5.03.2026."
+
+
+def test_generation_rejects_non_boolean_normalization_option(tmp_path: Path) -> None:
+    project, segment, voice = _project()
+
+    with pytest.raises(ValueError, match="must be a boolean"):
+        SegmentGenerationService(FakeEngine(), tmp_path).generate(
+            project,
+            segment,
+            voice,
+            options={"normalize_text": "false"},
+        )
+
+
+def test_failed_engine_removes_partial_output_file(tmp_path: Path) -> None:
+    project, segment, voice = _project()
+
+    class PartialFailureEngine(FakeEngine):
+        def generate(self, request: TTSRequest) -> TTSResult:
+            request.output_path.parent.mkdir(parents=True, exist_ok=True)
+            request.output_path.write_bytes(b"partial")
+            raise RuntimeError("interrupted synthesis")
+
+    with pytest.raises(GenerationError, match="interrupted synthesis"):
+        SegmentGenerationService(PartialFailureEngine(), tmp_path).generate(
+            project,
+            segment,
+            voice,
+        )
+
+    assert not list(tmp_path.rglob("version-0001.wav"))
