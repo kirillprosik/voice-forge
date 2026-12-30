@@ -1,6 +1,6 @@
-# Voice Forge
+# Голосовой цех
 
-**Voice Forge** is a local-first narration studio for long-form Russian and multilingual documentary voiceovers.
+**Голосовой цех** (technical repository and Python package: `voice-forge`) is a local-first narration studio for long-form Russian and multilingual documentary voiceovers.
 
 The project separates script preparation, segment editing, audio project management, and speech synthesis engines. TTS engines are adapters, not the application itself.
 
@@ -28,7 +28,7 @@ python -m pip install -e ".[desktop]"
 python -m voice_forge.app
 ```
 
-The initial desktop shell supports importing a UTF-8 text script, editing segments, selecting existing audio versions, previewing a selected WAV, saving/opening `.vfproj` projects and exporting a combined WAV. Model generation is not yet exposed in the UI; the MOSS adapter still needs validation on a real Windows installation.
+The desktop interface supports importing a UTF-8 text script, editing segments, managing voice profiles with reference recordings, selecting existing audio versions, previewing a selected WAV, saving/opening `.vfproj` projects, and exporting a combined WAV. It can start MOSS in a background worker and generate or regenerate the selected segment without freezing the interface. The MOSS adapter still needs validation on a real Windows installation.
 
 ## Initial technical direction
 
@@ -47,7 +47,7 @@ The initial desktop shell supports importing a UTF-8 text script, editing segmen
 - Versioned, atomic JSON project persistence with project-relative media paths.
 - Per-segment generation service with independent regeneration, retained prior versions and engine/model provenance. Speech normalization is applied at synthesis time while original editable text remains untouched.
 - Lossless WAV assembly in project order, optional pauses, format validation and atomic export.
-- Initial PySide6 desktop shell for script import, segment editing, project persistence, WAV preview and master export.
+- PySide6 desktop interface for script import, segment editing, voice-profile setup, background MOSS generation, project persistence, WAV preview and master export.
 - Unit tests for domain, text preparation, script import, project persistence, generation and audio assembly.
 
 The MOSS adapter is not yet verified against a real local model. GitHub Actions has also been queuing jobs without assigning runners, so test and lint results remain unconfirmed. Do not treat this repository as a packaged, ready-to-run desktop application yet.
@@ -59,7 +59,7 @@ The MOSS adapter is not yet verified against a real local model. GitHub Actions 
 3. **Text pipeline:** robust Russian normalization and configurable semantic chunking.
 4. **Engine runtime:** validate MOSS on Windows, then support additional engines.
 5. **Audio workflow:** preview and playback controls; lossless WAV assembly and export are implemented.
-6. **Desktop UI:** usable local studio.
+6. **Desktop UI:** initial local studio is implemented; improve voice-profile editing, generation settings, progress reporting and usability.
 7. **Quality and packaging:** reliable tests, reproducible setup and installer.
 
 ## License
