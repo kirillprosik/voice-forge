@@ -49,6 +49,7 @@ from voice_forge.preview import VoicePreviewService
 from voice_forge.reference_audio import ReferenceAudioError, inspect_reference_audio
 from voice_forge.script import ScriptImportService
 from voice_forge.storage import JsonProjectStore, ProjectStorageError
+from voice_forge.variants import VoiceVariantComparisonService
 
 
 class GenerationWorker(QThread):
@@ -93,6 +94,38 @@ class VoicePreviewWorker(QThread):
             self.failed_message.emit(str(exc))
         else:
             self.completed_path.emit(str(result.output_path))
+
+
+class VoiceVariantWorker(QThread):
+    """Generate a small set of samples with different seeds."""
+
+    completed_variants = Signal(object)
+    failed_message = Signal(str)
+
+    def __init__(
+        self,
+        service: VoiceVariantComparisonService,
+        voice: VoiceProfile,
+        language: str,
+        text: str,
+        seeds: list[int],
+    ) -> None:
+        super().__init__()
+        self._service = service
+        self._voice = voice
+        self._language = language
+        self._text = text
+        self._seeds = seeds
+
+    def run(self) -> None:
+        try:
+            variants = self._service.generate(
+                self._voice, self._language, self._text, self._seeds
+            )
+        except Exception as exc:
+            self.failed_message.emit(str(exc))
+        else:
+            self.completed_variants.emit(variants)
 
 
 class BatchGenerationWorker(QThread):
@@ -214,10 +247,12 @@ class VoiceForgeWindow(QMainWindow):
         self.add_voice_button = QPushButton("Добавить голос")
         self.voice_settings_button = QPushButton("Параметры голоса")
         self.preview_voice_button = QPushButton("Проверить голос")
+        self.compare_voice_button = QPushButton("Сравнить варианты")
         voice_row.addWidget(self.voice_profiles, 1)
         voice_row.addWidget(self.add_voice_button)
         voice_row.addWidget(self.voice_settings_button)
         voice_row.addWidget(self.preview_voice_button)
+        voice_row.addWidget(self.compare_voice_button)
         editor_layout.addLayout(voice_row)
 
         editor_layout.addWidget(QLabel("Версия озвучки"))
@@ -254,6 +289,7 @@ class VoiceForgeWindow(QMainWindow):
         self.add_voice_button.clicked.connect(self._add_voice_profile)
         self.voice_settings_button.clicked.connect(self._edit_voice_settings)
         self.preview_voice_button.clicked.connect(self._preview_voice)
+        self.compare_voice_button.clicked.connect(self._compare_voice_variants)
         self.voice_profiles.currentIndexChanged.connect(self._update_actions)
         self.generate_button.clicked.connect(self._generate_selected_segment)
         self.generate_all_button.clicked.connect(self._generate_pending_segments)
@@ -271,6 +307,9 @@ class VoiceForgeWindow(QMainWindow):
             bool(has_project and self._selected_voice() and not busy)
         )
         self.preview_voice_button.setEnabled(
+            bool(has_project and self._selected_voice() and not busy)
+        )
+        self.compare_voice_button.setEnabled(
             bool(has_project and self._selected_voice() and not busy)
         )
         self.voice_profiles.setEnabled(has_project and not busy)
@@ -496,6 +535,142 @@ class VoiceForgeWindow(QMainWindow):
         )
         self._update_actions()
         self._worker.start()
+
+    def _compare_voice_variants(self) -> None:
+        if self._project is None:
+            return
+        voice = self._selected_voice()
+        if voice is None:
+            return
+        if self._project_path is None or self._dirty:
+            self._save_project()
+            if self._project_path is None or self._dirty:
+                return
+        if voice.reference_audio is None or not voice.reference_audio.is_file():
+            QMessageBox.warning(
+                self,
+                "Нет записи голоса",
+                "Для выбранного профиля не найден референсный аудиофайл.",
+            )
+            return
+
+        phrase, accepted = QInputDialog.getText(
+            self,
+            "Сравнение вариантов голоса",
+            "Одна короткая фраза для всех вариантов:",
+            text="История человечества полна загадок и неожиданных открытий.",
+        )
+        if not accepted or not phrase.strip():
+            return
+        if len(phrase) > 500:
+            QMessageBox.warning(
+                self,
+                "Слишком длинная проба",
+                "Для сравнения используй не более 500 символов.",
+            )
+            return
+
+        base_seed = int(voice.generation_options.get("seed", 0))
+        seeds = [
+            base_seed,
+            (base_seed + 1) % 2_147_483_648,
+            (base_seed + 2) % 2_147_483_648,
+        ]
+        preview_dir = self._project_path.parent / "voice_previews"
+        if self._engine is None:
+            self._engine = MossTTSNanoEngine(
+                output_dir=self._project_path.parent / "moss_runtime"
+            )
+        service = VoiceVariantComparisonService(self._engine, preview_dir)
+        self._worker = VoiceVariantWorker(
+            service, voice, self._project.language, phrase.strip(), seeds
+        )
+        self._worker.completed_variants.connect(self._on_voice_variants_completed)
+        self._worker.failed_message.connect(self._on_voice_preview_failed)
+        self._worker.finished.connect(self._on_voice_preview_thread_finished)
+        self.statusBar().showMessage(
+            "Генерирую три варианта с разными seed. Это займёт больше времени, чем одна проба…"
+        )
+        self._update_actions()
+        self._worker.start()
+
+    def _on_voice_variants_completed(self, variants) -> None:
+        if not variants:
+            QMessageBox.warning(self, "Нет вариантов", "MOSS не вернул аудиоварианты.")
+            return
+
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Сравнение вариантов голоса")
+        dialog.resize(520, 300)
+        layout = QVBoxLayout(dialog)
+        layout.addWidget(
+            QLabel(
+                "Все фрагменты созданы с одинаковым текстом и настройками. "
+                "Отличается только seed. Выбери вариант на слух."
+            )
+        )
+        items = QListWidget(dialog)
+        for index, variant in enumerate(variants, start=1):
+            item = QListWidgetItem(
+                f"Вариант {index} · seed {variant.seed} · "
+                f"{variant.result.duration_seconds:.1f} с"
+            )
+            item.setData(Qt.ItemDataRole.UserRole, variant.seed)
+            item.setData(Qt.ItemDataRole.UserRole + 1, str(variant.result.output_path))
+            items.addItem(item)
+        items.setCurrentRow(0)
+        layout.addWidget(items, 1)
+
+        controls = QHBoxLayout()
+        play = QPushButton("Прослушать")
+        apply = QPushButton("Использовать seed")
+        close = QPushButton("Закрыть")
+        controls.addWidget(play)
+        controls.addWidget(apply)
+        controls.addWidget(close)
+        layout.addLayout(controls)
+
+        def play_selected() -> None:
+            item = items.currentItem()
+            if item is None:
+                return
+            path = Path(item.data(Qt.ItemDataRole.UserRole + 1))
+            if not path.is_file():
+                QMessageBox.warning(dialog, "Файл не найден", "Пробная запись не найдена.")
+                return
+            self._player.setSource(QUrl.fromLocalFile(str(path.resolve())))
+            self._player.play()
+
+        def apply_selected() -> None:
+            item = items.currentItem()
+            voice = self._selected_voice()
+            if item is None or voice is None or self._project is None:
+                return
+            voice.generation_options = dict(voice.generation_options)
+            voice.generation_options["seed"] = int(
+                item.data(Qt.ItemDataRole.UserRole)
+            )
+            self._project.updated_at = utc_now()
+            self._dirty = True
+            self._save_project()
+            if self._dirty:
+                QMessageBox.warning(
+                    dialog,
+                    "Не удалось сохранить",
+                    "Seed применён в текущем сеансе, но проект не удалось сохранить.",
+                )
+            else:
+                self.statusBar().showMessage(
+                    f"Для профиля «{voice.name}» сохранён seed "
+                    f"{voice.generation_options['seed']}."
+                )
+            dialog.accept()
+
+        play.clicked.connect(play_selected)
+        apply.clicked.connect(apply_selected)
+        close.clicked.connect(dialog.reject)
+        items.itemDoubleClicked.connect(lambda _item: play_selected())
+        dialog.exec()
 
     def _on_voice_preview_completed(self, path: str) -> None:
         preview_path = Path(path)
