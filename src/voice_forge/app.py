@@ -58,6 +58,7 @@ class VoiceForgeWindow(QMainWindow):
         self._audio_output.setVolume(1.0)
         self._player.setAudioOutput(self._audio_output)
         self._player.errorOccurred.connect(self._on_player_error)
+        self._player.playbackStateChanged.connect(self._update_actions)
 
         self._build_ui()
         self._update_actions()
@@ -131,7 +132,9 @@ class VoiceForgeWindow(QMainWindow):
         self.save_button.setEnabled(has_project)
         self.export_button.setEnabled(has_project and bool(self._project.segments))
         self.play_button.setEnabled(bool(has_segment and self._selected_audio()))
-        self.stop_button.setEnabled(self._player.playbackState() == QMediaPlayer.PlaybackState.PlayingState)
+        self.stop_button.setEnabled(
+            self._player.playbackState() == QMediaPlayer.PlaybackState.PlayingState
+        )
 
     def _confirm_discard(self) -> bool:
         if not self._dirty:
@@ -162,7 +165,9 @@ class VoiceForgeWindow(QMainWindow):
         self.segment_list.clear()
         if self._project is not None:
             for segment in self._project.segments:
-                self.segment_list.addItem(self._segment_label(segment))
+                item = QListWidgetItem(self._segment_label(segment))
+                item.setData(Qt.ItemDataRole.UserRole, str(segment.id))
+                self.segment_list.addItem(item)
         self._loading = False
         if self.segment_list.count():
             self.segment_list.setCurrentRow(0)
@@ -184,12 +189,9 @@ class VoiceForgeWindow(QMainWindow):
         item = self.segment_list.currentItem()
         if item is None:
             return None
-        segment_id = UUID(item.data(Qt.ItemDataRole.UserRole)) if item.data(
-            Qt.ItemDataRole.UserRole
-        ) else None
+        segment_id = UUID(item.data(Qt.ItemDataRole.UserRole))
         if segment_id is None:
-            row = self.segment_list.row(item)
-            return self._project.segments[row]
+            return None
         return next(
             (segment for segment in self._project.segments if segment.id == segment_id),
             None,
