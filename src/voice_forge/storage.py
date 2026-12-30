@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
-from voice_forge.domain import AudioAsset, Project, Segment, SegmentStatus, VoiceProfile, utc_now
+from voice_forge.domain import (\n    AudioAsset,\n    Project,\n    Segment,\n    SegmentStatus,\n    VoiceProfile,\n    utc_now,\n)
 
 PROJECT_SCHEMA_VERSION = 1
 
@@ -139,7 +139,7 @@ def _project_from_dict(data: dict[str, Any], *, base_dir: Path) -> Project:
                 notes=str(raw_voice.get("notes", "")),
             )
         )
-    for raw_segment in data.get("segments", []):
+    stored_updated_at = project.updated_at\n    for raw_segment in data.get("segments", []):
         segment = Segment(
             id=UUID(raw_segment["id"]),
             text=str(raw_segment["text"]),
