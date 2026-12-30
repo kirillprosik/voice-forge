@@ -27,7 +27,7 @@ Domain model
 Ports / interfaces
   |-- TTS engine
   |-- Audio renderer
-  |-- Project storage
+  |-- Versioned JSON project storage
   |
 Adapters
   |-- MOSS-TTS-Nano (first candidate)
@@ -65,6 +65,6 @@ Adapters
 - Safe failure: a failed segment must not corrupt completed segments or the project.
 - Explicit consent: voice cloning workflows must require the user to confirm they have rights to use the reference voice.
 
-## First implementation slice
+## Persistence\n\nProjects are stored as versioned UTF-8 JSON files with the `.vfproj` extension. Saves use a temporary file and atomic replacement. Relative voice-reference and generated-audio paths resolve from the project file's directory, allowing a project folder to move as a unit. Model weights and generated media are not embedded in the project file.\n\n## First implementation slice
 
 Build the domain model and a minimal engine protocol before building the UI. Then add a fake/deterministic engine for tests, followed by the real MOSS adapter. This keeps project management testable without downloading model weights.
