@@ -40,7 +40,7 @@ Adapters
 1. Create a project and import a script.
 2. Normalize text at synthesis time without destroying the original.
 3. Split text into editable segments while preserving order and source offsets; the import service stores these ranges in the project.
-4. Assign a voice profile and engine configuration.
+4. Assign a voice profile and engine configuration; audition the profile with a short standalone sample before a long batch.
 5. Generate each segment as an independent asset.
 6. Allow a segment to be regenerated without invalidating unrelated assets.
 7. Queue unfinished segments in project order; continue after individual failures and allow cancellation between requests.
@@ -76,7 +76,7 @@ Projects are stored as versioned UTF-8 JSON files with the `.vfproj` extension. 
 
 ## Desktop shell
 
-The PySide6 UI handles text-script import, segment editing, voice-profile creation with an explicit voice-rights confirmation, project open/save, selected-version WAV preview, and lossless master export. MOSS startup and per-segment generation run in a background QThread so long model loads do not freeze the window. The UI calls application services rather than model APIs directly, keeping the runtime replaceable. The internal Python package remains `voice_forge`.
+The PySide6 UI handles text-script import, segment editing, voice-profile creation with an explicit voice-rights confirmation, standalone short voice auditions, project open/save, selected-version WAV preview, and lossless master export. Voice auditions use the profile's saved generation options but do not create or alter script segments or their version history. MOSS startup and per-segment generation run in a background QThread so long model loads do not freeze the window. The UI calls application services rather than model APIs directly, keeping the runtime replaceable. The internal Python package remains `voice_forge`.
 
 ## First implementation slice
 
