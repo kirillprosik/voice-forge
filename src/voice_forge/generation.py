@@ -33,7 +33,8 @@ class SegmentGenerationService:
         if voice not in project.voice_profiles:
             raise ValueError("voice profile does not belong to this project")
 
-        generation_options = dict(options or {})
+        generation_options = dict(voice.generation_options)
+        generation_options.update(options or {})
         normalize_text = generation_options.pop("normalize_text", True)
         if not isinstance(normalize_text, bool):
             raise ValueError("normalize_text option must be a boolean")
