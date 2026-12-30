@@ -71,7 +71,7 @@ Segment generation is orchestrated by an application service. Each run creates a
 
 Imported segment text remains unchanged in the project; the Russian speech normalizer produces a separate synthesis string and records it with generation provenance.
 
-Projects are stored as versioned UTF-8 JSON files with the `.vfproj` extension. Saves use a temporary file and atomic replacement. Relative voice-reference and generated-audio paths resolve from the project file's directory, allowing a project folder to move as a unit. Model weights and generated media are not embedded in the project file.
+Projects are stored as versioned UTF-8 JSON files with the `.vfproj` extension. Saves use a temporary file and atomic replacement. Media stored inside the project folder is serialized as relative paths and resolves from the project file's directory, allowing a project folder to move as a unit. The desktop app copies voice-reference recordings into `voice_references/` and writes generated segments into `audio/`; media outside the project folder remains an absolute path. Model weights and generated media are not embedded in the project file.
 
 ## Desktop shell
 
