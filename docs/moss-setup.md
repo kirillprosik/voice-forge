@@ -47,3 +47,15 @@ Pass a reference recording using `TTSRequest.reference_audio`. The current upstr
 - The application applies its conservative Russian speech normalizer before synthesis and records the exact synthesis text in generation provenance. The adapter disables MOSS optional text-normalization stages to avoid double normalization.
 - MOSS performs internal text chunking; Голосовой цех still tracks its own editable segments independently.
 - The upstream server currently returns each generated segment as a complete WAV payload. Streaming playback and incremental WAV writing are future work.
+
+
+## Per-voice generation controls
+
+Each voice profile stores its own generation settings in the project file. The desktop dialog exposes:
+
+- `seed`: generation seed, allowing the user to keep a setting while comparing alternate seeds.
+- `voice_clone_max_text_tokens`: MOSS voice-cloning text-token limit (default 75).
+- `max_new_frames`: maximum generated frame count (default 375); this is a technical output limit, not a speaking-rate slider.
+- `normalize_text`: enable or disable Голосовой цех's Russian number/date normalization before synthesis.
+
+These controls do not independently change pitch, speaking rate, emotion or timbre. The reference recording remains the main voice identity/conditioning input. Different profiles can use different reference recordings. The exact effect of seeds and token/frame limits must be validated against the installed upstream model version before treating them as sound-design controls.
