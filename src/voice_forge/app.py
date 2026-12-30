@@ -7,7 +7,7 @@ from pathlib import Path
 from uuid import UUID
 
 try:
-    from PySide6.QtCore import QSignalBlocker, Qt, QUrl
+    from PySide6.QtCore import QSignalBlocker, QThread, Qt, QUrl, Signal
     from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
     from PySide6.QtWidgets import (
         QApplication,
@@ -33,9 +33,33 @@ except ImportError as exc:  # pragma: no cover - depends on optional desktop ext
     ) from exc
 
 from voice_forge.assembly import AudioAssemblyError, AudioAssemblyService
-from voice_forge.domain import Project, SegmentStatus, utc_now
+from voice_forge.domain import Project, SegmentStatus, VoiceProfile, utc_now
+from voice_forge.generation import GenerationError, SegmentGenerationService
+from voice_forge.moss_engine import MossEngineError, MossTTSNanoEngine
 from voice_forge.script import ScriptImportService
 from voice_forge.storage import JsonProjectStore, ProjectStorageError
+
+
+class GenerationWorker(QThread):
+    """Run slow model startup and synthesis without freezing the desktop UI."""
+
+    completed_asset = Signal(object)
+    failed_message = Signal(str)
+
+    def __init__(self, service: SegmentGenerationService, project, segment, voice) -> None:
+        super().__init__()
+        self._service = service
+        self._project = project
+        self._segment = segment
+        self._voice = voice
+
+    def run(self) -> None:
+        try:
+            asset = self._service.generate(self._project, self._segment, self._voice)
+        except Exception as exc:
+            self.failed_message.emit(str(exc))
+        else:
+            self.completed_asset.emit(asset)
 
 
 class VoiceForgeWindow(QMainWindow):
@@ -43,7 +67,7 @@ class VoiceForgeWindow(QMainWindow):
 
     def __init__(self) -> None:
         super().__init__()
-        self.setWindowTitle("Voice Forge")
+        self.setWindowTitle("Голосовой цех")
         self.resize(1120, 760)
 
         self._store = JsonProjectStore()
@@ -52,6 +76,8 @@ class VoiceForgeWindow(QMainWindow):
         self._project_path: Path | None = None
         self._dirty = False
         self._loading = False
+        self._engine: MossTTSNanoEngine | None = None
+        self._worker: GenerationWorker | None = None
 
         self._player = QMediaPlayer(self)
         self._audio_output = QAudioOutput(self)
@@ -98,6 +124,14 @@ class VoiceForgeWindow(QMainWindow):
         self.text_editor.setPlaceholderText("Выбери фрагмент слева или импортируй сценарий…")
         editor_layout.addWidget(self.text_editor, 1)
 
+        voice_row = QHBoxLayout()
+        voice_row.addWidget(QLabel("Голосовой профиль"))
+        self.voice_profiles = QComboBox()
+        self.add_voice_button = QPushButton("Добавить голос")
+        voice_row.addWidget(self.voice_profiles, 1)
+        voice_row.addWidget(self.add_voice_button)
+        editor_layout.addLayout(voice_row)
+
         editor_layout.addWidget(QLabel("Версия озвучки"))
         self.audio_versions = QComboBox()
         editor_layout.addWidget(self.audio_versions)
@@ -105,8 +139,10 @@ class VoiceForgeWindow(QMainWindow):
         playback = QHBoxLayout()
         self.play_button = QPushButton("Прослушать фрагмент")
         self.stop_button = QPushButton("Стоп")
+        self.generate_button = QPushButton("Озвучить фрагмент")
         playback.addWidget(self.play_button)
         playback.addWidget(self.stop_button)
+        playback.addWidget(self.generate_button)
         playback.addStretch(1)
         editor_layout.addLayout(playback)
         splitter.addWidget(editor_panel)
@@ -125,13 +161,23 @@ class VoiceForgeWindow(QMainWindow):
         self.audio_versions.currentIndexChanged.connect(self._on_audio_version_changed)
         self.play_button.clicked.connect(self._play_selected)
         self.stop_button.clicked.connect(self._player.stop)
+        self.add_voice_button.clicked.connect(self._add_voice_profile)
+        self.generate_button.clicked.connect(self._generate_selected_segment)
 
     def _update_actions(self) -> None:
         has_project = self._project is not None
         has_segment = has_project and self.segment_list.currentItem() is not None
-        self.save_button.setEnabled(has_project)
-        self.export_button.setEnabled(has_project and bool(self._project.segments))
-        self.play_button.setEnabled(bool(has_segment and self._selected_audio()))
+        busy = self._worker is not None
+        self.save_button.setEnabled(has_project and not busy)
+        self.import_button.setEnabled(not busy)
+        self.open_button.setEnabled(not busy)
+        self.export_button.setEnabled(has_project and bool(self._project.segments) and not busy)
+        self.add_voice_button.setEnabled(has_project and not busy)
+        self.voice_profiles.setEnabled(has_project and not busy)
+        self.generate_button.setEnabled(
+            bool(has_segment and self._selected_voice() and not busy)
+        )
+        self.play_button.setEnabled(bool(has_segment and self._selected_audio() and not busy))
         self.stop_button.setEnabled(
             self._player.playbackState() == QMediaPlayer.PlaybackState.PlayingState
         )
@@ -155,6 +201,7 @@ class VoiceForgeWindow(QMainWindow):
         self._dirty = False
         self._refresh_segments()
         self.project_label.setText(project.title)
+        self._refresh_voice_profiles()
         self.statusBar().showMessage(
             f"Открыт проект: {path}" if path else "Создан новый проект"
         )
@@ -169,6 +216,7 @@ class VoiceForgeWindow(QMainWindow):
                 item.setData(Qt.ItemDataRole.UserRole, str(segment.id))
                 self.segment_list.addItem(item)
         self._loading = False
+        self._refresh_voice_profiles()
         if self.segment_list.count():
             self.segment_list.setCurrentRow(0)
         else:
@@ -182,6 +230,151 @@ class VoiceForgeWindow(QMainWindow):
         if len(preview) > 58:
             preview = preview[:55] + "…"
         return f"{segment.order + 1:03d} · {status}\n{preview}"
+
+    def _refresh_voice_profiles(self) -> None:
+        self._loading = True
+        blocker = QSignalBlocker(self.voice_profiles)
+        self.voice_profiles.clear()
+        if self._project is not None:
+            for voice in self._project.voice_profiles:
+                reference = "есть референс" if voice.reference_audio else "нет референса"
+                self.voice_profiles.addItem(
+                    f"{voice.name} · {voice.language} · {reference}",
+                    str(voice.id),
+                )
+        del blocker
+        self._loading = False
+        self._update_actions()
+
+    def _selected_voice(self):
+        if self._project is None:
+            return None
+        voice_id = self.voice_profiles.currentData()
+        if not voice_id:
+            return None
+        return next(
+            (voice for voice in self._project.voice_profiles if str(voice.id) == voice_id),
+            None,
+        )
+
+    def _add_voice_profile(self) -> None:
+        if self._project is None:
+            return
+        name, accepted = QInputDialog.getText(
+            self,
+            "Новый голосовой профиль",
+            "Название голоса:",
+        )
+        if not accepted or not name.strip():
+            return
+        reference, _ = QFileDialog.getOpenFileName(
+            self,
+            "Выбери запись голоса",
+            "",
+            "Аудиофайлы (*.wav *.mp3 *.flac *.m4a *.ogg);;Все файлы (*)",
+        )
+        if not reference:
+            return
+        reference_path = Path(reference).resolve()
+        if not reference_path.is_file():
+            QMessageBox.warning(self, "Файл не найден", "Запись голоса не найдена.")
+            return
+        consent = QMessageBox.question(
+            self,
+            "Подтверждение прав на голос",
+            "Подтверди, что это твой голос или у тебя есть разрешение "
+            "на его использование и клонирование.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if consent != QMessageBox.StandardButton.Yes:
+            return
+        voice = VoiceProfile(
+            name=name.strip(),
+            language=self._project.language,
+            reference_audio=reference_path,
+        )
+        self._project.voice_profiles.append(voice)
+        self._project.updated_at = utc_now()
+        self._dirty = True
+        self._refresh_voice_profiles()
+        self.voice_profiles.setCurrentIndex(self.voice_profiles.count() - 1)
+        self.statusBar().showMessage(
+            "Голосовой профиль добавлен. Сохрани проект, чтобы не потерять его."
+        )
+
+    def _generate_selected_segment(self) -> None:
+        if self._project is None:
+            return
+        if self._project_path is None:
+            QMessageBox.information(
+                self,
+                "Сначала сохрани проект",
+                "Перед генерацией сохрани проект. Аудиофайлы будут храниться рядом "
+                "с ним, чтобы проект можно было переносить вместе с папкой.",
+            )
+            self._save_project()
+            if self._project_path is None:
+                return
+        segment = self._selected_segment()
+        voice = self._selected_voice()
+        if segment is None or voice is None:
+            QMessageBox.information(
+                self,
+                "Не выбран фрагмент или голос",
+                "Выбери фрагмент и голосовой профиль.",
+            )
+            return
+        if voice.reference_audio is None or not voice.reference_audio.is_file():
+            QMessageBox.warning(
+                self,
+                "Нет записи голоса",
+                "Для этого профиля не найден референсный аудиофайл.",
+            )
+            return
+        if not segment.text.strip():
+            QMessageBox.warning(self, "Пустой фрагмент", "Добавь текст перед озвучкой.")
+            return
+
+        if self._engine is None:
+            runtime_dir = self._project_path.parent / "moss_runtime"
+            self._engine = MossTTSNanoEngine(output_dir=runtime_dir)
+        output_dir = self._project_path.parent / "audio"
+        service = SegmentGenerationService(self._engine, output_dir)
+        self._worker = GenerationWorker(service, self._project, segment, voice)
+        self._worker.completed_asset.connect(self._on_generation_completed)
+        self._worker.failed_message.connect(self._on_generation_failed)
+        self._worker.finished.connect(self._on_generation_thread_finished)
+        self.statusBar().showMessage(
+            "Запускаю MOSS и озвучиваю фрагмент. Первый запуск может занять несколько минут…"
+        )
+        self._update_actions()
+        self._worker.start()
+
+    def _on_generation_completed(self, asset) -> None:
+        self._dirty = True
+        self._refresh_current_item()
+        self._load_selected_segment()
+        self.statusBar().showMessage(
+            f"Фрагмент озвучен · {asset.duration_seconds:.1f} сек · "
+            "сохрани проект, чтобы записать новую версию."
+        )
+
+    def _on_generation_failed(self, message: str) -> None:
+        self.statusBar().showMessage("Не удалось озвучить фрагмент.")
+        QMessageBox.critical(
+            self,
+            "Ошибка генерации",
+            f"{message}\n\nПроверь установку MOSS-TTS-Nano и запись голоса.",
+        )
+
+    def _on_generation_thread_finished(self) -> None:
+        self._worker = None
+        self._update_actions()
+        if self._dirty:
+            self.statusBar().showMessage(
+                "Генерация завершена. Сохрани проект, чтобы сохранить новую версию."
+            )
 
     def _selected_segment(self):
         if self._project is None:
@@ -338,7 +531,7 @@ class VoiceForgeWindow(QMainWindow):
             return
         path, _ = QFileDialog.getOpenFileName(
             self,
-            "Открыть проект Voice Forge",
+            "Открыть проект Голосового цеха",
             "",
             "Voice Forge project (*.vfproj)",
         )
@@ -447,8 +640,18 @@ class VoiceForgeWindow(QMainWindow):
         self._update_actions()
 
     def closeEvent(self, event) -> None:
+        if self._worker is not None and self._worker.isRunning():
+            QMessageBox.information(
+                self,
+                "Идёт генерация",
+                "Дождись завершения озвучки, чтобы не оборвать запись.",
+            )
+            event.ignore()
+            return
         if self._confirm_discard():
             self._player.stop()
+            if self._engine is not None:
+                self._engine.stop()
             event.accept()
         else:
             event.ignore()
@@ -456,7 +659,7 @@ class VoiceForgeWindow(QMainWindow):
 
 def main() -> int:
     application = QApplication(sys.argv)
-    application.setApplicationName("Voice Forge")
+    application.setApplicationName("Голосовой цех")
     window = VoiceForgeWindow()
     window.show()
     return application.exec()
