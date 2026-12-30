@@ -416,7 +416,7 @@ class VoiceForgeWindow(QMainWindow):
             )
         elif self._dirty:
             self.statusBar().showMessage(
-                "Ошибка генерации записана в проекте. Сохрани проект, чтобы сохранить статус."
+                "Не удалось сохранить статус ошибки. Нажми «Сохранить», чтобы не потерять его."
             )
 
     def _selected_segment(self):
