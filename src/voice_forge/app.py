@@ -229,9 +229,12 @@ class VoiceForgeWindow(QMainWindow):
             self._load_selected_segment(None, None)
 
     def _segment_label(self, segment) -> str:
-        status = "озвучен" if segment.selected_audio else (
-            "ошибка" if segment.status is SegmentStatus.FAILED else "без озвучки"
-        )
+        if segment.status is SegmentStatus.FAILED:
+            status = "ошибка генерации" if segment.selected_audio else "ошибка"
+        elif segment.selected_audio:
+            status = "озвучен"
+        else:
+            status = "без озвучки"
         preview = " ".join(segment.text.split())
         if len(preview) > 58:
             preview = preview[:55] + "…"
