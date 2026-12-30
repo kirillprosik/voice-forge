@@ -73,25 +73,40 @@ class BatchGenerationWorker(QThread):
     completed_result = Signal(object)
     failed_message = Signal(str)
 
-    def __init__(self, service: BatchGenerationService, project, voice) -> None:
+    def __init__(
+        self,
+        service: BatchGenerationService,
+        project,
+        voice,
+        store: JsonProjectStore,
+        project_path: Path,
+    ) -> None:
         super().__init__()
         self._service = service
         self._project = project
         self._voice = voice
+        self._store = store
+        self._project_path = project_path
         self._cancel_event = Event()
+        self.checkpoint_error: str | None = None
 
     def cancel(self) -> None:
         """Request cancellation after the current synthesis request."""
         self._cancel_event.set()
+
+    def _on_progress(self, done: int, total: int, segment) -> None:
+        try:
+            self._store.save(self._project, self._project_path)
+        except Exception as exc:
+            self.checkpoint_error = str(exc)
+        self.progress.emit(done, total, segment.text)
 
     def run(self) -> None:
         try:
             result = self._service.generate_pending(
                 self._project,
                 self._voice,
-                on_progress=lambda done, total, segment: self.progress.emit(
-                    done, total, segment.text
-                ),
+                on_progress=self._on_progress,
                 should_cancel=self._cancel_event.is_set,
             )
         except Exception as exc:
@@ -522,7 +537,9 @@ class VoiceForgeWindow(QMainWindow):
             self._project_path.parent / "audio",
         )
         batch = BatchGenerationService(generation)
-        self._worker = BatchGenerationWorker(batch, self._project, voice)
+        self._worker = BatchGenerationWorker(
+            batch, self._project, voice, self._store, self._project_path
+        )
         self._worker.progress.connect(self._on_batch_progress)
         self._worker.completed_result.connect(self._on_batch_completed)
         self._worker.failed_message.connect(self._on_batch_failed)
@@ -591,6 +608,10 @@ class VoiceForgeWindow(QMainWindow):
         QMessageBox.information(self, "Пакетная озвучка завершена", summary)
 
     def _on_batch_failed(self, message: str) -> None:
+        if self._project is not None:
+            self._dirty = True
+            self._refresh_segments()
+            self._save_project()
         QMessageBox.critical(
             self,
             "Ошибка пакетной озвучки",
