@@ -14,6 +14,10 @@ try:
     from PySide6.QtWidgets import (
         QApplication,
         QComboBox,
+        QCheckBox,
+        QDialog,
+        QDialogButtonBox,
+        QFormLayout,
         QProgressDialog,
         QFileDialog,
         QHBoxLayout,
@@ -24,6 +28,7 @@ try:
         QMainWindow,
         QMessageBox,
         QPushButton,
+        QSpinBox,
         QSplitter,
         QTextEdit,
         QVBoxLayout,
@@ -183,8 +188,10 @@ class VoiceForgeWindow(QMainWindow):
         voice_row.addWidget(QLabel("Голосовой профиль"))
         self.voice_profiles = QComboBox()
         self.add_voice_button = QPushButton("Добавить голос")
+        self.voice_settings_button = QPushButton("Параметры голоса")
         voice_row.addWidget(self.voice_profiles, 1)
         voice_row.addWidget(self.add_voice_button)
+        voice_row.addWidget(self.voice_settings_button)
         editor_layout.addLayout(voice_row)
 
         editor_layout.addWidget(QLabel("Версия озвучки"))
@@ -219,6 +226,7 @@ class VoiceForgeWindow(QMainWindow):
         self.play_button.clicked.connect(self._play_selected)
         self.stop_button.clicked.connect(self._player.stop)
         self.add_voice_button.clicked.connect(self._add_voice_profile)
+        self.voice_settings_button.clicked.connect(self._edit_voice_settings)
         self.voice_profiles.currentIndexChanged.connect(self._update_actions)
         self.generate_button.clicked.connect(self._generate_selected_segment)
         self.generate_all_button.clicked.connect(self._generate_pending_segments)
@@ -232,6 +240,9 @@ class VoiceForgeWindow(QMainWindow):
         self.open_button.setEnabled(not busy)
         self.export_button.setEnabled(has_project and bool(self._project.segments) and not busy)
         self.add_voice_button.setEnabled(has_project and not busy)
+        self.voice_settings_button.setEnabled(
+            bool(has_project and self._selected_voice() and not busy)
+        )
         self.voice_profiles.setEnabled(has_project and not busy)
         self.segment_list.setEnabled(not busy)
         self.text_editor.setEnabled(not busy)
@@ -324,6 +335,84 @@ class VoiceForgeWindow(QMainWindow):
             (voice for voice in self._project.voice_profiles if str(voice.id) == voice_id),
             None,
         )
+
+    def _edit_voice_settings(self) -> None:
+        voice = self._selected_voice()
+        if voice is None:
+            return
+
+        settings = dict(voice.generation_options)
+        dialog = QDialog(self)
+        dialog.setWindowTitle(f"Параметры голоса · {voice.name}")
+        form = QFormLayout(dialog)
+
+        seed = QSpinBox(dialog)
+        seed.setRange(0, 2_147_483_647)
+        seed.setValue(int(settings.get("seed", 0)))
+        seed.setToolTip(
+            "Число инициализации генерации. Сохраняй значение для повторяемости "
+            "эксперимента; меняй его для нового варианта."
+        )
+        form.addRow("Seed:", seed)
+
+        token_limit = QSpinBox(dialog)
+        token_limit.setRange(1, 512)
+        token_limit.setValue(int(settings.get("voice_clone_max_text_tokens", 75)))
+        token_limit.setToolTip(
+            "Внутренний лимит текстовых токенов MOSS для клонирования голоса."
+        )
+        form.addRow("Лимит токенов:", token_limit)
+
+        frame_limit = QSpinBox(dialog)
+        frame_limit.setRange(1, 4096)
+        frame_limit.setValue(int(settings.get("max_new_frames", 375)))
+        frame_limit.setToolTip(
+            "Ограничение длины генерации MOSS. Слишком низкое значение может "
+            "обрезать аудио; слишком высокое увеличивает время обработки."
+        )
+        form.addRow("Максимум кадров:", frame_limit)
+
+        normalize = QCheckBox("Нормализовать числа и даты перед озвучкой", dialog)
+        normalize.setChecked(bool(settings.get("normalize_text", True)))
+        form.addRow(normalize)
+
+        note = QLabel(
+            "Эти параметры управляют генерацией, но не меняют тембр голоса. "
+            "Разный тембр задаётся референсной записью. Скорость, высота тона "
+            "и эмоции пока не регулируются отдельными ползунками."
+        )
+        note.setWordWrap(True)
+        form.addRow(note)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Save
+            | QDialogButtonBox.StandardButton.Cancel,
+            parent=dialog,
+        )
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+        form.addRow(buttons)
+
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+
+        voice.generation_options = {
+            "seed": seed.value(),
+            "voice_clone_max_text_tokens": token_limit.value(),
+            "max_new_frames": frame_limit.value(),
+            "normalize_text": normalize.isChecked(),
+        }
+        self._project.updated_at = utc_now()
+        self._dirty = True
+        self._save_project()
+        if self._dirty:
+            self.statusBar().showMessage(
+                "Параметры применены в текущем сеансе, но проект не удалось сохранить."
+            )
+        else:
+            self.statusBar().showMessage(
+                f"Параметры синтеза сохранены для профиля «{voice.name}»."
+            )
 
     def _add_voice_profile(self) -> None:
         if self._project is None:
