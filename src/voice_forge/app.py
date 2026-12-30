@@ -45,6 +45,7 @@ from voice_forge.batch_generation import BatchGenerationResult, BatchGenerationS
 from voice_forge.domain import Project, SegmentStatus, VoiceProfile, utc_now
 from voice_forge.generation import SegmentGenerationService
 from voice_forge.moss_engine import MossTTSNanoEngine
+from voice_forge.preview import VoicePreviewService
 from voice_forge.script import ScriptImportService
 from voice_forge.storage import JsonProjectStore, ProjectStorageError
 
@@ -69,6 +70,28 @@ class GenerationWorker(QThread):
             self.failed_message.emit(str(exc))
         else:
             self.completed_asset.emit(asset)
+
+
+class VoicePreviewWorker(QThread):
+    """Generate a short voice sample without adding it to a script segment."""
+
+    completed_path = Signal(str)
+    failed_message = Signal(str)
+
+    def __init__(self, service: VoicePreviewService, voice, language: str, text: str) -> None:
+        super().__init__()
+        self._service = service
+        self._voice = voice
+        self._language = language
+        self._text = text
+
+    def run(self) -> None:
+        try:
+            result = self._service.generate(self._voice, self._language, self._text)
+        except Exception as exc:
+            self.failed_message.emit(str(exc))
+        else:
+            self.completed_path.emit(str(result.output_path))
 
 
 class BatchGenerationWorker(QThread):
@@ -189,9 +212,11 @@ class VoiceForgeWindow(QMainWindow):
         self.voice_profiles = QComboBox()
         self.add_voice_button = QPushButton("Добавить голос")
         self.voice_settings_button = QPushButton("Параметры голоса")
+        self.preview_voice_button = QPushButton("Проверить голос")
         voice_row.addWidget(self.voice_profiles, 1)
         voice_row.addWidget(self.add_voice_button)
         voice_row.addWidget(self.voice_settings_button)
+        voice_row.addWidget(self.preview_voice_button)
         editor_layout.addLayout(voice_row)
 
         editor_layout.addWidget(QLabel("Версия озвучки"))
@@ -227,6 +252,7 @@ class VoiceForgeWindow(QMainWindow):
         self.stop_button.clicked.connect(self._player.stop)
         self.add_voice_button.clicked.connect(self._add_voice_profile)
         self.voice_settings_button.clicked.connect(self._edit_voice_settings)
+        self.preview_voice_button.clicked.connect(self._preview_voice)
         self.voice_profiles.currentIndexChanged.connect(self._update_actions)
         self.generate_button.clicked.connect(self._generate_selected_segment)
         self.generate_all_button.clicked.connect(self._generate_pending_segments)
@@ -241,6 +267,9 @@ class VoiceForgeWindow(QMainWindow):
         self.export_button.setEnabled(has_project and bool(self._project.segments) and not busy)
         self.add_voice_button.setEnabled(has_project and not busy)
         self.voice_settings_button.setEnabled(
+            bool(has_project and self._selected_voice() and not busy)
+        )
+        self.preview_voice_button.setEnabled(
             bool(has_project and self._selected_voice() and not busy)
         )
         self.voice_profiles.setEnabled(has_project and not busy)
@@ -413,6 +442,70 @@ class VoiceForgeWindow(QMainWindow):
             self.statusBar().showMessage(
                 f"Параметры синтеза сохранены для профиля «{voice.name}»."
             )
+
+    def _preview_voice(self) -> None:
+        if self._project is None:
+            return
+        voice = self._selected_voice()
+        if voice is None:
+            return
+        if self._project_path is None or self._dirty:
+            self._save_project()
+            if self._project_path is None or self._dirty:
+                return
+        if voice.reference_audio is None or not voice.reference_audio.is_file():
+            QMessageBox.warning(
+                self,
+                "Нет записи голоса",
+                "Для выбранного профиля не найден референсный аудиофайл.",
+            )
+            return
+
+        phrase, accepted = QInputDialog.getText(
+            self,
+            "Проверка голосового профиля",
+            "Короткая фраза для прослушивания:",
+            text="В истории человечества есть события, которые изменили всё.",
+        )
+        if not accepted or not phrase.strip():
+            return
+
+        preview_dir = self._project_path.parent / "voice_previews"
+        service = VoicePreviewService(self._engine or MossTTSNanoEngine(
+            output_dir=self._project_path.parent / "moss_runtime"
+        ), preview_dir)
+        self._engine = service.engine
+        self._worker = VoicePreviewWorker(
+            service, voice, self._project.language, phrase.strip()
+        )
+        self._worker.completed_path.connect(self._on_voice_preview_completed)
+        self._worker.failed_message.connect(self._on_voice_preview_failed)
+        self._worker.finished.connect(self._on_voice_preview_thread_finished)
+        self.statusBar().showMessage(
+            "Генерирую короткую пробу голоса. Первый запуск модели может занять время…"
+        )
+        self._update_actions()
+        self._worker.start()
+
+    def _on_voice_preview_completed(self, path: str) -> None:
+        preview_path = Path(path)
+        if not preview_path.is_file():
+            self.statusBar().showMessage("Пробный аудиофайл не найден.")
+            return
+        self._player.setSource(QUrl.fromLocalFile(str(preview_path.resolve())))
+        self._player.play()
+        self.statusBar().showMessage("Проба голоса готова и воспроизводится.")
+
+    def _on_voice_preview_failed(self, message: str) -> None:
+        QMessageBox.critical(
+            self,
+            "Не удалось проверить голос",
+            f"{message}\n\nПроверь установку MOSS-TTS-Nano и запись голоса.",
+        )
+
+    def _on_voice_preview_thread_finished(self) -> None:
+        self._worker = None
+        self._update_actions()
 
     def _add_voice_profile(self) -> None:
         if self._project is None:
