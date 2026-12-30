@@ -1,6 +1,6 @@
 # Голосовой цех
 
-**Голосовой цех** (technical repository and Python package: `voice-forge`) is a local-first narration studio for long-form Russian and multilingual documentary voiceovers.
+**Голосовой цех** (GitHub repository and Python distribution: `voice-forge`; Python import package: `voice_forge`) is a local-first narration studio for long-form Russian and multilingual documentary voiceovers.
 
 The project separates script preparation, segment editing, audio project management, and speech synthesis engines. TTS engines are adapters, not the application itself.
 
