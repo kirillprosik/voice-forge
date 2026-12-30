@@ -48,7 +48,7 @@ The desktop interface supports importing a UTF-8 text script, editing segments, 
 - Per-segment generation service with independent regeneration, retained prior versions and engine/model provenance. Speech normalization is applied at synthesis time while original editable text remains untouched.
 - Sequential batch-generation service for unfinished segments, with progress callbacks, failure isolation and safe cancellation between synthesis requests.
 - Lossless WAV assembly in project order, optional pauses, format validation and atomic export.
-- PySide6 desktop interface for script import, segment editing, voice-profile setup with PCM WAV reference checks and short voice auditions, with persistent MOSS controls (seed, text-token limit, frame limit and speech normalization), background MOSS generation, a progress-tracked batch queue, project persistence, WAV preview and master export.
+- PySide6 desktop interface for script import, segment editing, voice-profile setup with PCM WAV reference checks, short voice auditions and three-seed comparison, with persistent MOSS controls (seed, text-token limit, frame limit and speech normalization), background MOSS generation, a progress-tracked batch queue, project persistence, WAV preview and master export.
 - Unit tests for domain, text preparation, script import, project persistence, single-segment and batch generation, voice-profile preview, and audio assembly.
 
 The MOSS adapter is not yet verified against a real local model. GitHub Actions has also been queuing jobs without assigning runners, so test and lint results remain unconfirmed. Do not treat this repository as a packaged, ready-to-run desktop application yet.
