@@ -577,7 +577,7 @@ class VoiceForgeWindow(QMainWindow):
             self,
             "Открыть проект Голосового цеха",
             "",
-            "Voice Forge project (*.vfproj)",
+            "Проекты Голосового цеха (*.vfproj)",
         )
         if not path:
             return
@@ -597,7 +597,7 @@ class VoiceForgeWindow(QMainWindow):
                 self,
                 "Сохранить проект",
                 f"{self._project.title}.vfproj",
-                "Voice Forge project (*.vfproj)",
+                "Проекты Голосового цеха (*.vfproj)",
             )
             if not selected:
                 return
