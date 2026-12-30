@@ -10,7 +10,14 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
-from voice_forge.domain import (\n    AudioAsset,\n    Project,\n    Segment,\n    SegmentStatus,\n    VoiceProfile,\n    utc_now,\n)
+from voice_forge.domain import (
+    AudioAsset,
+    Project,
+    Segment,
+    SegmentStatus,
+    VoiceProfile,
+    utc_now,
+)
 
 PROJECT_SCHEMA_VERSION = 1
 
@@ -66,7 +73,14 @@ class JsonProjectStore:
             if not isinstance(raw_project, dict):
                 raise ValueError("project field must be an object")
             return _project_from_dict(raw_project, base_dir=source.parent)
-        except (OSError, UnicodeError, json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+        except (
+            OSError,
+            UnicodeError,
+            json.JSONDecodeError,
+            KeyError,
+            TypeError,
+            ValueError,
+        ) as exc:
             raise ProjectStorageError(f"Could not load project from {source}: {exc}") from exc
 
 
