@@ -85,6 +85,15 @@ def test_rejects_missing_file(tmp_path: Path) -> None:
         inspect_reference_audio(tmp_path / "missing.wav")
 
 
+def test_rejects_truncated_wav(tmp_path: Path) -> None:
+    path = tmp_path / "truncated.wav"
+    _write_wav(path, [5000, -5000] * 80_000)
+    path.write_bytes(path.read_bytes()[:-100])
+
+    with pytest.raises(ReferenceAudioError, match="обрезан"):
+        inspect_reference_audio(path)
+
+
 def test_stereo_audio_is_supported(tmp_path: Path) -> None:
     path = tmp_path / "stereo.wav"
     _write_wav(path, [4000, -4000] * 80_000, channels=2)
