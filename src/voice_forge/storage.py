@@ -1,4 +1,4 @@
-"""Versioned, atomic JSON persistence for Voice Forge projects."""
+"""Versioned, atomic JSON persistence for Голосовой цех projects."""
 
 from __future__ import annotations
 
