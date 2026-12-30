@@ -88,6 +88,11 @@ def inspect_reference_audio(
 
     if sample_count == 0:
         raise ReferenceAudioError("В WAV нет аудиосэмплов.")
+    if sample_count != frame_count * channels:
+        raise ReferenceAudioError(
+            "WAV повреждён или обрезан: фактическое число аудиосэмплов "
+            "не совпадает с заголовком файла."
+        )
     duration = frame_count / sample_rate
     rms = math.sqrt(sum_squares / sample_count)
     warnings: list[str] = []
