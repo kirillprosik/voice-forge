@@ -61,6 +61,7 @@ def test_generation_creates_version_and_records_provenance(tmp_path: Path) -> No
     assert asset.engine_id == "fake-engine"
     assert asset.model_id == "fake-model-v1"
     assert asset.generation_options["seed"] == 42
+    assert asset.generation_options["voice_forge_source_text"] == segment.text
     assert asset.generation_options["voice_forge_speech_text"] == segment.text
     assert asset.generation_options["voice_forge_normalizer"] == "ru-numeric-v1"
     assert segment.selected_audio_id == asset.id
