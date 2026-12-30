@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 import tempfile
 import wave
@@ -45,8 +46,8 @@ class AudioAssemblyService:
         *,
         pause_seconds: float = 0.0,
     ) -> AssemblyResult:
-        if pause_seconds < 0:
-            raise ValueError("pause_seconds cannot be negative")
+        if not math.isfinite(pause_seconds) or pause_seconds < 0:
+            raise ValueError("pause_seconds must be finite and non-negative")
         if not project.segments:
             raise AudioAssemblyError("project has no segments")
 
@@ -112,7 +113,8 @@ class AudioAssemblyService:
                 )
 
         pause_frames = round(pause_seconds * reference.sample_rate)
-        silence = b"\x00" * pause_frames * reference.channels * reference.sample_width
+        silence_sample = b"\x80" if reference.sample_width == 1 else b"\x00"
+        silence = silence_sample * pause_frames * reference.channels
         total_frames = sum(info.frame_count for info in infos)
         total_frames += pause_frames * max(0, len(infos) - 1)
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -139,7 +141,7 @@ class AudioAssemblyService:
                         output.writeframesraw(silence)
                 output.writeframes(b"")
 
-            with temporary_path.open("rb") as assembled:
+            with temporary_path.open("rb+") as assembled:
                 os.fsync(assembled.fileno())
             os.replace(temporary_path, destination)
         except (OSError, wave.Error) as exc:
