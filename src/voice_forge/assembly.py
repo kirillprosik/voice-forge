@@ -60,6 +60,10 @@ class AudioAssemblyService:
                 raise AudioAssemblyError(
                     f"segment {segment.order + 1} has no selected audio version"
                 )
+            if asset.format.lower() != "wav":
+                raise AudioAssemblyError(
+                    f"only WAV assets can be assembled without re-encoding: {asset.format}"
+                )
             source = Path(asset.path).expanduser().resolve()
             if source == destination:
                 raise AudioAssemblyError("output path cannot overwrite a source segment")
