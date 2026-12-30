@@ -110,6 +110,9 @@ def _project_to_dict(project: Project) -> dict[str, Any]:
                         "channels": asset.channels,
                         "duration_seconds": asset.duration_seconds,
                         "format": asset.format,
+                        "engine_id": asset.engine_id,
+                        "model_id": asset.model_id,
+                        "generation_options": asset.generation_options,
                         "created_at": asset.created_at.isoformat(),
                     }
                     for asset in segment.audio_versions
@@ -177,6 +180,9 @@ def _project_from_dict(data: dict[str, Any], *, base_dir: Path) -> Project:
                     channels=int(raw_asset["channels"]),
                     duration_seconds=float(raw_asset["duration_seconds"]),
                     format=str(raw_asset.get("format", "wav")),
+                    engine_id=str(raw_asset.get("engine_id", "")),
+                    model_id=str(raw_asset.get("model_id", "")),
+                    generation_options=dict(raw_asset.get("generation_options", {})),
                     created_at=_parse_datetime(raw_asset["created_at"]),
                 )
             )
