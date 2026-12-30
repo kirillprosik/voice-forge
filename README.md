@@ -31,7 +31,7 @@ The current normalizer is intentionally conservative: it spells integers up to 9
 - Engine-neutral TTS request/result protocol.
 - Russian script splitting and conservative speech-text normalization.
 - Persistent MOSS ONNX server adapter with local process lifecycle, health checks, HTTP generation and WAV validation.
-- Versioned, atomic JSON project persistence with project-relative media paths.\n- Unit tests for domain, text preparation, project persistence and mocked MOSS HTTP integration.
+- Versioned, atomic JSON project persistence with project-relative media paths.\n- Per-segment generation service with independent regeneration, retained prior versions and engine/model provenance.\n- Unit tests for domain, text preparation, project persistence and mocked MOSS HTTP integration.
 
 The MOSS adapter is not yet verified against a real local model. GitHub Actions has also been queuing jobs without assigning runners, so test and lint results remain unconfirmed. Do not treat this repository as a packaged, ready-to-run desktop application yet.
 
