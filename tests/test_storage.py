@@ -102,3 +102,42 @@ def test_store_creates_parent_directory_and_portable_json(tmp_path: Path) -> Non
     assert path.is_file()
     assert payload["schema_version"] == 1
     assert "Документальный выпуск" in path.read_text(encoding="utf-8")
+
+
+def test_store_writes_absolute_media_inside_project_folder_as_relative_paths(
+    tmp_path: Path,
+) -> None:
+    project = _sample_project()
+    project.voice_profiles[0].reference_audio = (
+        tmp_path / "voice_references" / "narrator.wav"
+    ).resolve()
+    project.segments[0].audio_versions[0].path = (
+        tmp_path / "audio" / "segment-001.wav"
+    ).resolve()
+
+    path = JsonProjectStore().save(project, tmp_path / "episode.vfproj")
+    payload = json.loads(path.read_text(encoding="utf-8"))
+
+    voice_path = payload["project"]["voice_profiles"][0]["reference_audio"]
+    audio_path = payload["project"]["segments"][0]["audio_versions"][0]["path"]
+    assert voice_path == "voice_references/narrator.wav"
+    assert audio_path == "audio/segment-001.wav"
+
+    restored = JsonProjectStore().load(path)
+    assert restored.voice_profiles[0].reference_audio == (
+        tmp_path / "voice_references" / "narrator.wav"
+    ).resolve()
+    assert restored.segments[0].audio_versions[0].path == (
+        tmp_path / "audio" / "segment-001.wav"
+    ).resolve()
+
+
+def test_store_keeps_external_media_as_absolute_paths(tmp_path: Path) -> None:
+    project = _sample_project()
+    external_path = (tmp_path.parent / "external-reference.wav").resolve()
+    project.voice_profiles[0].reference_audio = external_path
+
+    path = JsonProjectStore().save(project, tmp_path / "episode.vfproj")
+    payload = json.loads(path.read_text(encoding="utf-8"))
+
+    assert payload["project"]["voice_profiles"][0]["reference_audio"] == str(external_path)
