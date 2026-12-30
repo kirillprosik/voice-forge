@@ -40,6 +40,8 @@ def test_decimal_and_negative_integer() -> None:
 
 def test_unknown_date_year_and_large_number_are_preserved() -> None:
     assert normalize_for_speech("31.12.1985") == "31.12.1985"
+    assert normalize_for_speech("31.02.2026") == "31.02.2026"
+    assert normalize_for_speech("3,1415") == "3,1415"
     assert normalize_for_speech("1000000") == "1000000"
 
 
