@@ -63,7 +63,11 @@ def test_server_adapter_posts_segment_and_returns_wav_metadata(tmp_path: Path) -
         language="ru",
         output_path=output,
         reference_audio=reference,
-        options={"seed": 123},
+        options={
+            "seed": 123,
+            "voice_clone_max_text_tokens": 91,
+            "max_new_frames": 480,
+        },
     )
 
     with (
@@ -79,6 +83,8 @@ def test_server_adapter_posts_segment_and_returns_wav_metadata(tmp_path: Path) -
     assert sent_request.full_url.endswith("/api/generate")
     assert b"Проверка синтеза.".decode().encode() in sent_request.data
     assert b"123" in sent_request.data
+    assert b"91" in sent_request.data
+    assert b"480" in sent_request.data
     assert output.read_bytes() == wav_data
     assert result.sample_rate == 48_000
     assert result.channels == 2
