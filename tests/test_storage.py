@@ -1,0 +1,78 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from voice_forge.domain import AudioAsset, Project, Segment, VoiceProfile
+from voice_forge.storage import JsonProjectStore, ProjectStorageError
+
+
+def _sample_project() -> Project:
+    project = Project(title="Документальный выпуск", original_script="Первый абзац.\n\nВторой абзац.")
+    project.voice_profiles.append(
+        VoiceProfile(
+            name="Основной голос",
+            language="ru",
+            reference_audio=Path("voices/narrator.wav"),
+            notes="Спокойная подача",
+        )
+    )
+    first = Segment(text="Первый фрагмент.", order=0, notes="Вступление")
+    first.add_audio_version(
+        AudioAsset(
+            path=Path("audio/segment-001.wav"),
+            sample_rate=48_000,
+            channels=2,
+            duration_seconds=3.25,
+        )
+    )
+    project.add_segment(first)
+    project.add_segment(Segment(text="Второй фрагмент.", order=1))
+    return project
+
+
+def test_project_round_trip_preserves_ids_versions_and_voice_profiles(tmp_path: Path) -> None:
+    store = JsonProjectStore()
+    original = _sample_project()
+    destination = store.save(original, tmp_path / "episode.vfproj")
+    restored = store.load(destination)
+
+    assert restored.id == original.id
+    assert restored.title == original.title
+    assert restored.original_script == original.original_script
+    assert restored.voice_profiles[0].name == "Основной голос"
+    assert restored.voice_profiles[0].reference_audio == Path("voices/narrator.wav")
+    assert [segment.order for segment in restored.segments] == [0, 1]
+    assert restored.segments[0].selected_audio is not None
+    assert restored.segments[0].selected_audio.path == Path("audio/segment-001.wav")
+    assert restored.segments[0].selected_audio.duration_seconds == 3.25
+
+
+def test_store_rejects_unknown_schema_version(tmp_path: Path) -> None:
+    path = tmp_path / "future.vfproj"
+    path.write_text(json.dumps({"schema_version": 999, "project": {}}), encoding="utf-8")
+
+    with pytest.raises(ProjectStorageError, match="unsupported project schema"):
+        JsonProjectStore().load(path)
+
+
+def test_store_rejects_timezone_naive_timestamps(tmp_path: Path) -> None:
+    project = _sample_project()
+    path = JsonProjectStore().save(project, tmp_path / "episode.vfproj")
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    payload["project"]["created_at"] = "2026-01-01T12:00:00"
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+    with pytest.raises(ProjectStorageError, match="must include a timezone"):
+        JsonProjectStore().load(path)
+
+
+def test_store_creates_parent_directory_and_portable_json(tmp_path: Path) -> None:
+    path = JsonProjectStore().save(_sample_project(), tmp_path / "nested" / "episode.vfproj")
+    payload = json.loads(path.read_text(encoding="utf-8"))
+
+    assert path.is_file()
+    assert payload["schema_version"] == 1
+    assert "Документальный выпуск" in path.read_text(encoding="utf-8")
