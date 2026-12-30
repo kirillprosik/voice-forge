@@ -303,9 +303,9 @@ class VoiceForgeWindow(QMainWindow):
         if consent != QMessageBox.StandardButton.Yes:
             return
         reference_dir = self._project_path.parent / "voice_references"
-        reference_dir.mkdir(parents=True, exist_ok=True)
         stored_reference = reference_dir / f"{uuid4().hex}_{reference_path.name}"
         try:
+            reference_dir.mkdir(parents=True, exist_ok=True)
             shutil.copy2(reference_path, stored_reference)
         except OSError as exc:
             QMessageBox.critical(
