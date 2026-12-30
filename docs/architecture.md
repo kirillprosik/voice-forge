@@ -43,8 +43,9 @@ Adapters
 4. Assign a voice profile and engine configuration.
 5. Generate each segment as an independent asset.
 6. Allow a segment to be regenerated without invalidating unrelated assets.
-7. Assemble selected segment versions in project order.
-8. Export a WAV master and retain project metadata.
+7. Queue unfinished segments in project order; continue after individual failures and allow cancellation between requests.
+8. Assemble selected segment versions in project order.
+9. Export a WAV master and retain project metadata.
 
 ## Initial domain entities
 
@@ -80,3 +81,8 @@ The PySide6 UI handles text-script import, segment editing, voice-profile creati
 ## First implementation slice
 
 Build the domain model and a minimal engine protocol before building the UI. Then add a fake/deterministic engine for tests, followed by the real MOSS adapter. This keeps project management testable without downloading model weights.
+
+
+## Batch generation
+
+`BatchGenerationService` selects draft, ready and failed segments in their project order. Segments already marked generated are skipped. A failed request is recorded against its segment and does not stop later work. Cancellation is checked between requests, so an in-flight model request is allowed to finish before the queue stops. Progress callbacks report the number attempted, total eligible segments and the segment just processed.
