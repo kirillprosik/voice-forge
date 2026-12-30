@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import shutil
 import sys
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 
 try:
     from PySide6.QtCore import QSignalBlocker, QThread, Qt, QUrl, Signal
@@ -264,6 +265,10 @@ class VoiceForgeWindow(QMainWindow):
     def _add_voice_profile(self) -> None:
         if self._project is None:
             return
+        if self._project_path is None or self._dirty:
+            self._save_project()
+            if self._project_path is None or self._dirty:
+                return
         name, accepted = QInputDialog.getText(
             self,
             "Новый голосовой профиль",
@@ -293,10 +298,22 @@ class VoiceForgeWindow(QMainWindow):
         )
         if consent != QMessageBox.StandardButton.Yes:
             return
+        reference_dir = self._project_path.parent / "voice_references"
+        reference_dir.mkdir(parents=True, exist_ok=True)
+        stored_reference = reference_dir / f"{uuid4().hex}_{reference_path.name}"
+        try:
+            shutil.copy2(reference_path, stored_reference)
+        except OSError as exc:
+            QMessageBox.critical(
+                self,
+                "Не удалось скопировать запись",
+                f"Не удалось сохранить референс рядом с проектом: {exc}",
+            )
+            return
         voice = VoiceProfile(
             name=name.strip(),
             language=self._project.language,
-            reference_audio=reference_path,
+            reference_audio=stored_reference.resolve(),
         )
         self._project.voice_profiles.append(voice)
         self._project.updated_at = utc_now()
