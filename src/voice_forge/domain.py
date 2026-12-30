@@ -28,6 +28,9 @@ class AudioAsset:
     channels: int
     duration_seconds: float
     format: str = "wav"
+    engine_id: str = ""
+    model_id: str = ""
+    generation_options: dict[str, object] = field(default_factory=dict)
     id: UUID = field(default_factory=uuid4)
     created_at: datetime = field(default_factory=utc_now)
 
