@@ -31,7 +31,10 @@ The current normalizer is intentionally conservative: it spells integers up to 9
 - Engine-neutral TTS request/result protocol.
 - Russian script splitting and conservative speech-text normalization.
 - Persistent MOSS ONNX server adapter with local process lifecycle, health checks, HTTP generation and WAV validation.
-- Versioned, atomic JSON project persistence with project-relative media paths.\n- Per-segment generation service with independent regeneration, retained prior versions and engine/model provenance.\n- Unit tests for domain, text preparation, project persistence and mocked MOSS HTTP integration.
+- Versioned, atomic JSON project persistence with project-relative media paths.
+- Per-segment generation service with independent regeneration, retained prior versions and engine/model provenance.
+- Lossless WAV assembly in project order, optional pauses, format validation and atomic export.
+- Unit tests for domain, text preparation, project persistence, generation and audio assembly.
 
 The MOSS adapter is not yet verified against a real local model. GitHub Actions has also been queuing jobs without assigning runners, so test and lint results remain unconfirmed. Do not treat this repository as a packaged, ready-to-run desktop application yet.
 
@@ -41,7 +44,7 @@ The MOSS adapter is not yet verified against a real local model. GitHub Actions 
 2. **Core workflow:** project persistence, script import, segment editing and stable generation history.
 3. **Text pipeline:** robust Russian normalization and configurable semantic chunking.
 4. **Engine runtime:** validate MOSS on Windows, then support additional engines.
-5. **Audio workflow:** preview, per-segment regeneration, assembly and WAV export.
+5. **Audio workflow:** preview and playback controls; lossless WAV assembly and export are implemented.
 6. **Desktop UI:** usable local studio.
 7. **Quality and packaging:** reliable tests, reproducible setup and installer.
 
