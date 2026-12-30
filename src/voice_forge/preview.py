@@ -17,7 +17,14 @@ class VoicePreviewService:
         self.engine = engine
         self._output_dir = Path(output_dir).expanduser().resolve()
 
-    def generate(self, voice: VoiceProfile, language: str, text: str) -> TTSResult:
+    def generate(
+        self,
+        voice: VoiceProfile,
+        language: str,
+        text: str,
+        *,
+        options_override: dict[str, object] | None = None,
+    ) -> TTSResult:
         if not text.strip():
             raise ValueError("preview text cannot be empty")
         if voice.reference_audio is None:
@@ -28,6 +35,8 @@ class VoicePreviewService:
 
         options = dict(voice.generation_options)
         normalize_text = options.pop("normalize_text", True)
+        if options_override:
+            options.update(options_override)
         if not isinstance(normalize_text, bool):
             raise ValueError("normalize_text option must be a boolean")
         speech_text = (
