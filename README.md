@@ -29,10 +29,10 @@ The current normalizer is intentionally conservative: it spells integers up to 9
 
 - Core project, segment, voice-profile and audio-asset domain objects.
 - Engine-neutral TTS request/result protocol.
-- Russian script splitting and conservative speech-text normalization.
+- Russian script splitting, project creation from source text, preserved character offsets and conservative speech-text normalization.
 - Persistent MOSS ONNX server adapter with local process lifecycle, health checks, HTTP generation and WAV validation.
 - Versioned, atomic JSON project persistence with project-relative media paths.
-- Per-segment generation service with independent regeneration, retained prior versions and engine/model provenance.
+- Per-segment generation service with independent regeneration, retained prior versions and engine/model provenance. Speech normalization is applied at synthesis time while original editable text remains untouched.
 - Lossless WAV assembly in project order, optional pauses, format validation and atomic export.
 - Unit tests for domain, text preparation, project persistence, generation and audio assembly.
 
