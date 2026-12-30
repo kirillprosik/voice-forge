@@ -28,7 +28,7 @@ python -m pip install -e ".[desktop]"
 python -m voice_forge.app
 ```
 
-The desktop interface supports importing a UTF-8 text script, editing segments, managing voice profiles with reference recordings, selecting existing audio versions, previewing a selected WAV, saving/opening `.vfproj` projects, and exporting a combined WAV. It can start MOSS in a background worker and generate or regenerate the selected segment without freezing the interface. Before using generation, install MOSS-TTS-Nano in the same Python environment as described in [the setup guide](docs/moss-setup.md). The adapter still needs validation on a real Windows installation.
+The desktop interface supports importing a UTF-8 text script, editing segments, managing voice profiles with reference recordings, selecting existing audio versions, previewing a selected WAV, saving/opening `.vfproj` projects, and exporting a combined WAV. It can start MOSS in a background worker and generate or regenerate the selected segment without freezing the interface. Each completed generation and its provenance are saved to the project automatically. Before using generation, install MOSS-TTS-Nano in the same Python environment as described in [the setup guide](docs/moss-setup.md). The adapter still needs validation on a real Windows installation.
 
 ## Initial technical direction
 
