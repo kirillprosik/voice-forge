@@ -35,7 +35,7 @@ class JsonProjectStore:
         project.updated_at = utc_now()
         payload = {
             "schema_version": PROJECT_SCHEMA_VERSION,
-            "project": _project_to_dict(project),
+            "project": _project_to_dict(project, base_dir=destination.parent),
         }
         temporary_path: Path | None = None
         try:
@@ -84,7 +84,7 @@ class JsonProjectStore:
             raise ProjectStorageError(f"Could not load project from {source}: {exc}") from exc
 
 
-def _project_to_dict(project: Project) -> dict[str, Any]:
+def _project_to_dict(project: Project, *, base_dir: Path) -> dict[str, Any]:
     return {
         "id": str(project.id),
         "title": project.title,
@@ -107,7 +107,7 @@ def _project_to_dict(project: Project) -> dict[str, Any]:
                 "audio_versions": [
                     {
                         "id": str(asset.id),
-                        "path": str(asset.path),
+                        "path": _store_path(asset.path, base_dir),
                         "sample_rate": asset.sample_rate,
                         "channels": asset.channels,
                         "duration_seconds": asset.duration_seconds,
@@ -127,7 +127,11 @@ def _project_to_dict(project: Project) -> dict[str, Any]:
                 "id": str(voice.id),
                 "name": voice.name,
                 "language": voice.language,
-                "reference_audio": str(voice.reference_audio) if voice.reference_audio else None,
+                "reference_audio": (
+                    _store_path(voice.reference_audio, base_dir)
+                    if voice.reference_audio
+                    else None
+                ),
                 "notes": voice.notes,
             }
             for voice in project.voice_profiles
@@ -212,6 +216,17 @@ def _parse_datetime(value: str) -> datetime:
     if parsed.tzinfo is None:
         raise ValueError("project timestamps must include a timezone")
     return parsed
+
+
+def _store_path(value: Path, base_dir: Path) -> str:
+    """Store project-local media as relative paths and external media as absolute paths."""
+    candidate = Path(value).expanduser()
+    root = base_dir.resolve()
+    resolved = candidate.resolve() if candidate.is_absolute() else (root / candidate).resolve()
+    try:
+        return resolved.relative_to(root).as_posix()
+    except ValueError:
+        return str(resolved)
 
 
 def _resolve_stored_path(value: str, base_dir: Path) -> Path:
