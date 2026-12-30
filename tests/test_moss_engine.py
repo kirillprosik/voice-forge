@@ -10,7 +10,13 @@ from voice_forge.engine import TTSRequest
 from voice_forge.moss_engine import MossEngineError, MossTTSNanoEngine
 
 
-def _write_wav(path: Path, *, rate: int = 48_000, channels: int = 2, frames: int = 96_000) -> None:
+def _write_wav(
+    path: Path,
+    *,
+    rate: int = 48_000,
+    channels: int = 2,
+    frames: int = 96_000,
+) -> None:
     with wave.open(str(path), "wb") as audio:
         audio.setnchannels(channels)
         audio.setsampwidth(2)
