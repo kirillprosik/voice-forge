@@ -7,7 +7,7 @@ Voice Forge owns the authoring workflow and project data. A TTS engine only conv
 ## High-level components
 
 ```text
-Desktop UI
+PySide6 desktop UI (initial shell)
   |
 Application services
   |-- Project service
@@ -72,6 +72,10 @@ Segment generation is orchestrated by an application service. Each run creates a
 Imported segment text remains unchanged in the project; the Russian speech normalizer produces a separate synthesis string and records it with generation provenance.
 
 Projects are stored as versioned UTF-8 JSON files with the `.vfproj` extension. Saves use a temporary file and atomic replacement. Relative voice-reference and generated-audio paths resolve from the project file's directory, allowing a project folder to move as a unit. Model weights and generated media are not embedded in the project file.
+
+## Desktop shell
+
+The optional PySide6 UI currently handles text-script import, segment editing, project open/save, selected-version WAV preview, and lossless master export. It does not yet invoke the MOSS engine. The UI depends only on application services and domain objects, so the model runtime remains replaceable.
 
 ## First implementation slice
 
