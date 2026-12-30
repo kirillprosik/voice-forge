@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import shutil
 import sys
-from threading import Event
 from pathlib import Path
+from threading import Event
 from uuid import UUID, uuid4
 
 try:
@@ -13,8 +13,8 @@ try:
     from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
     from PySide6.QtWidgets import (
         QApplication,
-        QProgressDialog,
         QComboBox,
+        QProgressDialog,
         QFileDialog,
         QHBoxLayout,
         QInputDialog,
