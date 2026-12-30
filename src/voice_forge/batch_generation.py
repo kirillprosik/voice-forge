@@ -72,7 +72,9 @@ class BatchGenerationService:
                 cancelled = True
                 break
             try:
-                self._generation.generate(project, segment, voice)
+                self._generation.generate(
+                    project, segment, voice, options=voice.generation_options
+                )
             except Exception as exc:
                 failures.append(SegmentFailure(segment.id, str(exc)))
             else:
