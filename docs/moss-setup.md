@@ -1,6 +1,6 @@
 # MOSS-TTS-Nano engine setup
 
-Voice Forge integrates with the upstream `moss-tts-nano` package. It does not copy MOSS source files or bundle model weights.
+Голосовой цех integrates with the upstream `moss-tts-nano` package. It does not copy MOSS source files or bundle model weights.
 
 ## Runtime choice
 
@@ -11,11 +11,11 @@ Use the ONNX backend on CPU first:
 - Backend: ONNX Runtime CPU
 - Voice conditioning: reference audio uploaded with each generation request.
 
-The upstream README describes the ONNX export as a standalone inference path that removes the PyTorch dependency during inference. Keep downloaded model files outside the Voice Forge Git repository.
+The upstream README describes the ONNX export as a standalone inference path that removes the PyTorch dependency during inference. Keep downloaded model files outside the Голосовой цех Git repository.
 
 ## Install
 
-Follow the current installation instructions in the upstream repository, then install Voice Forge in the same Python environment so the `moss-tts-nano` executable is visible.
+Follow the current installation instructions in the upstream repository, then install Голосовой цех in the same Python environment so the `moss-tts-nano` executable is visible.
 
 Upstream repository: https://github.com/OpenMOSS/MOSS-TTS-Nano
 
@@ -23,7 +23,7 @@ The upstream project recommends Python 3.12. Confirm the exact package resolutio
 
 ## Persistent server adapter
 
-`MossTTSNanoEngine` starts the upstream `moss-tts-nano serve --backend onnx` process once, waits for `/health`, and sends segments to `/api/generate`. The ONNX runtime remains resident between requests. The server returns base64-encoded WAV audio; Voice Forge validates the WAV metadata before accepting the asset.
+`MossTTSNanoEngine` starts the upstream `moss-tts-nano serve --backend onnx` process once, waits for `/health`, and sends segments to `/api/generate`. The ONNX runtime remains resident between requests. The server returns base64-encoded WAV audio; Голосовой цех validates the WAV metadata before accepting the asset.
 
 The adapter can also connect to an already-running compatible MOSS server at the configured host and port. It only terminates a process that it started itself.
 
@@ -41,9 +41,9 @@ Pass a reference recording using `TTSRequest.reference_audio`. The current upstr
 
 ## Important limitations
 
-- The persistent-server adapter and mocked HTTP tests are implemented, but have not yet been validated against a real local MOSS installation or real audio.
+- The persistent-server adapter, mocked HTTP tests and desktop background-generation integration are implemented, but have not yet been validated against a real local MOSS installation or real audio.
 - The server may download model files on first start if no local model directory is configured.
 - Voice cloning must only be used with a recording the user owns or has permission to use.
-- Voice Forge's own speech normalizer is not yet wired into the generation service. The adapter disables MOSS's optional text-normalization stages so we can later control normalization consistently in Voice Forge.
-- MOSS performs internal text chunking; Voice Forge still tracks its own editable segments independently.
+- Голосовой цех's own speech normalizer is not yet wired into the generation service. The adapter disables MOSS's optional text-normalization stages so we can later control normalization consistently in Голосовой цех.
+- MOSS performs internal text chunking; Голосовой цех still tracks its own editable segments independently.
 - The upstream server currently returns each generated segment as a complete WAV payload. Streaming playback and incremental WAV writing are future work.
