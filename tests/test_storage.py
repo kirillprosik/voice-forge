@@ -20,6 +20,12 @@ def _sample_project() -> Project:
             language="ru",
             reference_audio=Path("voices/narrator.wav"),
             notes="Спокойная подача",
+            generation_options={
+                "seed": 17,
+                "voice_clone_max_text_tokens": 90,
+                "max_new_frames": 420,
+                "normalize_text": False,
+            },
         )
     )
     first = Segment(
@@ -58,6 +64,12 @@ def test_project_round_trip_preserves_ids_versions_and_voice_profiles(tmp_path: 
     assert restored.title == original.title
     assert restored.original_script == original.original_script
     assert restored.voice_profiles[0].name == "Основной голос"
+    assert restored.voice_profiles[0].generation_options == {
+        "seed": 17,
+        "voice_clone_max_text_tokens": 90,
+        "max_new_frames": 420,
+        "normalize_text": False,
+    }
     assert (
         restored.voice_profiles[0].reference_audio
         == (tmp_path / "voices/narrator.wav").resolve()
