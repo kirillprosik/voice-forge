@@ -85,4 +85,4 @@ Build the domain model and a minimal engine protocol before building the UI. The
 
 ## Batch generation
 
-`BatchGenerationService` selects draft, ready and failed segments in their project order. Segments already marked generated are skipped. A failed request is recorded against its segment and does not stop later work. Cancellation is checked between requests, so an in-flight model request is allowed to finish before the queue stops. Progress callbacks report the number attempted, total eligible segments and the segment just processed.
+`BatchGenerationService` selects draft, ready and failed segments in their project order. Segments already marked generated are skipped. A failed request is recorded against its segment and does not stop later work. Cancellation is checked between requests, so an in-flight model request is allowed to finish before the queue stops. Progress callbacks report the number attempted, total eligible segments and the segment just processed. The desktop worker atomically checkpoints the project after every attempted segment, so successful work and failure states are persisted incrementally rather than only at the end of a long queue.
