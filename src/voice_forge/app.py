@@ -386,15 +386,21 @@ class VoiceForgeWindow(QMainWindow):
         self._dirty = True
         self._refresh_current_item()
         self._load_selected_segment()
-        self.statusBar().showMessage(
-            f"Фрагмент озвучен · {asset.duration_seconds:.1f} сек · "
-            "сохрани проект, чтобы записать новую версию."
-        )
+        self._save_project()
+        if not self._dirty:
+            self.statusBar().showMessage(
+                f"Фрагмент озвучен и проект сохранён · {asset.duration_seconds:.1f} сек."
+            )
+        else:
+            self.statusBar().showMessage(
+                "Фрагмент озвучен, но проект не удалось сохранить. Нажми «Сохранить»."
+            )
 
     def _on_generation_failed(self, message: str) -> None:
         self._dirty = True
         self._refresh_current_item()
         self.statusBar().showMessage("Не удалось озвучить фрагмент.")
+        self._save_project()
         QMessageBox.critical(
             self,
             "Ошибка генерации",
