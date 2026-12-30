@@ -175,6 +175,9 @@ class VoiceForgeWindow(QMainWindow):
         self.export_button.setEnabled(has_project and bool(self._project.segments) and not busy)
         self.add_voice_button.setEnabled(has_project and not busy)
         self.voice_profiles.setEnabled(has_project and not busy)
+        self.segment_list.setEnabled(not busy)
+        self.text_editor.setEnabled(not busy)
+        self.audio_versions.setEnabled(not busy)
         self.generate_button.setEnabled(
             bool(has_segment and self._selected_voice() and not busy)
         )
