@@ -34,7 +34,9 @@ class SegmentGenerationService:
             raise ValueError("voice profile does not belong to this project")
 
         generation_options = dict(options or {})
-        normalize_text = bool(generation_options.pop("normalize_text", True))
+        normalize_text = generation_options.pop("normalize_text", True)
+        if not isinstance(normalize_text, bool):
+            raise ValueError("normalize_text option must be a boolean")
         use_russian_normalizer = normalize_text and project.language.lower().startswith("ru")
         speech_text = (
             normalize_for_speech(segment.text) if use_russian_normalizer else segment.text
@@ -86,6 +88,7 @@ class SegmentGenerationService:
             project.updated_at = utc_now()
             return asset
         except Exception as exc:
+            output_path.unlink(missing_ok=True)
             segment.status = SegmentStatus.FAILED
             project.updated_at = utc_now()
             if isinstance(exc, GenerationError):
