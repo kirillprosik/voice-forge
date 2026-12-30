@@ -44,6 +44,7 @@ class SegmentGenerationService:
         )
         engine_options = dict(generation_options)
         asset_options = dict(generation_options)
+        asset_options["normalize_text"] = normalize_text
         asset_options["voice_forge_source_text"] = segment.text
         asset_options["voice_forge_speech_text"] = speech_text
         asset_options["voice_forge_normalizer"] = (
