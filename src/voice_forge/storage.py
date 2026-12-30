@@ -153,7 +153,9 @@ def _project_from_dict(data: dict[str, Any], *, base_dir: Path) -> Project:
                 notes=str(raw_voice.get("notes", "")),
             )
         )
-    stored_updated_at = project.updated_at\n    for raw_segment in data.get("segments", []):
+
+    stored_updated_at = project.updated_at
+    for raw_segment in data.get("segments", []):
         segment = Segment(
             id=UUID(raw_segment["id"]),
             text=str(raw_segment["text"]),
@@ -178,7 +180,12 @@ def _project_from_dict(data: dict[str, Any], *, base_dir: Path) -> Project:
                     created_at=_parse_datetime(raw_asset["created_at"]),
                 )
             )
+        if segment.selected_audio_id and not any(
+            asset.id == segment.selected_audio_id for asset in segment.audio_versions
+        ):
+            raise ValueError("selected audio version does not exist on its segment")
         project.add_segment(segment)
+    project.updated_at = stored_updated_at
     return project
 
 
