@@ -131,3 +131,33 @@ def test_rejects_missing_audio_file(tmp_path: Path) -> None:
 
     with pytest.raises(AudioAssemblyError, match="does not exist"):
         AudioAssemblyService().assemble(project, tmp_path / "final.wav")
+
+
+def test_failed_assembly_does_not_replace_existing_output(tmp_path: Path) -> None:
+    project = Project(title="Неполный проект")
+    project.add_segment(Segment(text="Без звука", order=0))
+    output = tmp_path / "final.wav"
+    output.write_bytes(b"previous-good-export")
+
+    with pytest.raises(AudioAssemblyError, match="no selected audio"):
+        AudioAssemblyService().assemble(project, output)
+
+    assert output.read_bytes() == b"previous-good-export"
+
+
+def test_rejects_non_wav_asset(tmp_path: Path) -> None:
+    project = Project(title="Не WAV")
+    segment = Segment(text="Сжатый файл", order=0)
+    segment.add_audio_version(
+        AudioAsset(
+            path=tmp_path / "audio.mp3",
+            sample_rate=24_000,
+            channels=1,
+            duration_seconds=1,
+            format="mp3",
+        )
+    )
+    project.add_segment(segment)
+
+    with pytest.raises(AudioAssemblyError, match="only WAV assets"):
+        AudioAssemblyService().assemble(project, tmp_path / "final.wav")
