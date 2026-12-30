@@ -46,6 +46,7 @@ The desktop interface supports importing a UTF-8 text script, editing segments, 
 - Persistent MOSS ONNX server adapter with local process lifecycle, health checks, HTTP generation and WAV validation.
 - Versioned, atomic JSON project persistence with project-relative media paths.
 - Per-segment generation service with independent regeneration, retained prior versions and engine/model provenance. Speech normalization is applied at synthesis time while original editable text remains untouched.
+- Sequential batch-generation service for unfinished segments, with progress callbacks, failure isolation and safe cancellation between synthesis requests.
 - Lossless WAV assembly in project order, optional pauses, format validation and atomic export.
 - PySide6 desktop interface for script import, segment editing, voice-profile setup, background MOSS generation, project persistence, WAV preview and master export.
 - Unit tests for domain, text preparation, script import, project persistence, generation and audio assembly.
